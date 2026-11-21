@@ -54,7 +54,14 @@ export function createAdminCommands({ answer, can, client, config, db, finance, 
     if(sub==="freunde"){
       await i.deferReply({flags:MessageFlags.Ephemeral});
       if(!i.guild)return i.editReply("Nur auf dem Server möglich.");
-      const friend=i.options.getRole("rolle",true),family=i.options.getRole("familienrolle")?.id??(config.ROLE_MEMBERS??[])[0];
+      // Ohne Angabe: vorhandene Rolle „| Freund“ nehmen oder neu anlegen (ohne Server-Rechte, Grau).
+      let friend=i.options.getRole("rolle");
+      if(!friend){
+        const roles=await i.guild.roles.fetch().catch(()=>new Map());
+        friend=[...roles.values()].find(r=>!r.managed&&/^[\s|]*freund(e)?$/i.test(r.name))??await i.guild.roles.create({name:"| Freund",color:0xbdbdbd,hoist:true,mentionable:false,permissions:0n,reason:"Freund-Rolle (/einstellungen freunde)"}).catch(error=>{console.warn("Freund-Rolle:",error.message);return null;});
+        if(!friend)return i.editReply("Die Rolle „| Freund“ konnte nicht angelegt werden – bitte Bot-Rechte (Rollen verwalten) prüfen.");
+      }
+      const family=i.options.getRole("familienrolle")?.id??(config.ROLE_MEMBERS??[])[0];
       if(!family)return i.editReply("Bitte bei „familienrolle“ eure Familienrolle (z. B. „| Corleone“) mit angeben – sie ist noch nicht eingestellt.");
       if(friend.managed||friend.id===i.guild.id)return i.editReply("Diese Rolle kann nicht verwendet werden.");
       const ohne=(i.options.getString("ohne")??"").split(",").map(w=>w.trim()).filter(Boolean),exclude=ohne.length?ohne:FRIEND_EXCLUDE_DEFAULT;
