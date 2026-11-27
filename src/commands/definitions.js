@@ -64,6 +64,7 @@ export function buildCommands() {
       .addRoleOption(o=>o.setName("rolle").setDescription("Freund-Rolle (leer = „| Freund“, wird bei Bedarf angelegt)"))
       .addRoleOption(o=>o.setName("familienrolle").setDescription("Eure Familienrolle (leer = eingestellte Familienrolle)"))
       .addStringOption(o=>o.setName("ohne").setDescription("Bereiche, die Freunde nicht sehen (Wortteile, kommagetrennt; leer = Events, Aufgaben, Logs …)").setMaxLength(300)))
+    .addSubcommand(s=>s.setName("rechte").setDescription("Rang-Rechte setzen: ab Rang 9 Leitung, ab Rang 7 Auszahlungen (Leitung)"))
     .addSubcommand(s=>s.setName("raenge").setDescription("Rang-Rollen auf die Familien-Rangnamen umbenennen, fehlende anlegen (Leitung)"))
     .addSubcommand(s=>s.setName("kanal").setDescription("Funktions-Channel festlegen").addStringOption(o=>o.setName("schluessel").setDescription("Funktion (tippen zum Suchen)").setRequired(true).setAutocomplete(true)).addChannelOption(o=>o.setName("kanal").setDescription("Channel oder Kategorie").setRequired(true).addChannelTypes(ChannelType.GuildText,ChannelType.GuildCategory,ChannelType.GuildAnnouncement,ChannelType.GuildForum)));
   const automod = new SlashCommandBuilder().setName("automod").setDescription("AutoMod und Raid-Schutz")
@@ -141,6 +142,9 @@ export function buildCommands() {
   const myTasks = new SlashCommandBuilder().setName("aufgaben").setDescription("Deine Aufgaben-Logs: Stufe, Serie, Woche und Verdienst");
   const misc = [
     new SlashCommandBuilder().setName("ping").setDescription("Bot-Latenz anzeigen"),
+    new SlashCommandBuilder().setName("rang").setDescription("Rang vergeben (ab Rang 6, je nach eigenem Rang)")
+      .addUserOption(o=>o.setName("mitglied").setDescription("Wer den Rang bekommt").setRequired(true))
+      .addIntegerOption(o=>o.setName("rang").setDescription("Neuer Rang (0 = Rang entfernen)").setRequired(true).setMinValue(0).setMaxValue(10)),
     new SlashCommandBuilder().setName("help").setDescription("Befehlsübersicht"),
     new SlashCommandBuilder().setName("bewerbung-panel").setDescription("Bewerbungs-Panel senden (Reviewer)"),
     new SlashCommandBuilder().setName("statistik").setDescription("Familienstatistik anzeigen (Staff)").addIntegerOption(o=>o.setName("zeitraum").setDescription("Zeitraum").addChoices(...Object.entries(PERIODS).map(([days,label])=>({name:label,value:Number(days)})))),

@@ -10,6 +10,7 @@ import { createTicketService } from "./services/tickets.js";
 import { APPLICATION_KINDS, assignRankRole, createApplicationService } from "./services/applications.js";
 import { collectStats } from "./services/stats.js";
 import { CHANNEL_BINDINGS } from "./channel-setup.js";
+import { RankAssignError, assignRank } from "./rank-assign.js";
 import { SETTINGS } from "./services/settings.js";
 import { buildPanelPayload, statsEmbed } from "./staff-panel.js";
 import { describeSchedule } from "./services/event-series.js";
@@ -201,6 +202,16 @@ export function createHandler({db,finance,config,client,settings=null,series=nul
         return answer(i,{embeds:[statsEmbed(stats,{memberCount:i.guild?.memberCount??null})],ephemeral:true});
       }
       if (i.commandName==="einstellungen") return await settingsCommand(i,sub,g,u);
+      if (i.commandName==="rang") {
+        await i.deferReply({flags:MessageFlags.Ephemeral});
+        const target=await i.guild?.members.fetch(i.options.getUser("mitglied",true).id).catch(()=>null);
+        if(!target)return i.editReply("Mitglied nicht gefunden.");
+        try{
+          const r=await assignRank({guild:i.guild,actor:i.member,target,rank:i.options.getInteger("rang",true),config,isOwner:isOwner(i)});
+          audit(db,g,u,"rank.assigned",target.id,{from:r.from,to:r.to});
+          return i.editReply(r.to?`✅ ${target} hat jetzt **${r.role.name}** (vorher Rang ${r.from||"–"}).`:`✅ Rang von ${target} entfernt (vorher Rang ${r.from||"–"}).`);
+        }catch(error){ if(error instanceof RankAssignError)return i.editReply(`❌ ${error.message}`); console.warn("Rang:",error.message); return i.editReply("❌ Rang konnte nicht geändert werden – steht die Bot-Rolle über den Rang-Rollen?"); }
+      }
       if (i.commandName==="automod") return await automodCommand(i,sub,g,u);
       if (i.commandName==="aktivitaeten") return await activityCommand(i,sub,g,u);
       return respond(i,"Unbekannter Befehl.");

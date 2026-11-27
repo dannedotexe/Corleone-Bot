@@ -3,6 +3,7 @@ import { ChannelType, MessageFlags } from "discord.js";
 import { PANEL_CHANNEL_KEYS, ensurePanels, panelList } from "../panels.js";
 import { autoAssignChannels } from "../nexus-import.js";
 import { applyRankNames } from "../rank-names.js";
+import { rankOfName } from "../rank-assign.js";
 import { FRIEND_EXCLUDE_DEFAULT, mirrorFamilyAccess } from "../friend-access.js";
 import { PANEL_SETTING_KEY, VIEWS, buildPanelPayload, buildView } from "../staff-panel.js";
 import { audit, getSetting, setSetting } from "../database.js";
@@ -50,6 +51,23 @@ export function createAdminCommands({ answer, can, client, config, db, finance, 
         {name:"Module",value:`AutoMod: ${config.AUTOMOD_ENABLED?"aktiv":"aus"} · Raid-Aktionen: ${config.RAID_ACTIONS.join(", ")||"keine"}\nRang-Rollenvergabe: ${config.RANK_ROLE_ASSIGNMENT_ENABLED?"aktiv":"aus"} · Webdashboard: ${config.DASHBOARD_ENABLED?"aktiv":"aus"}\nZeitzone: ${config.TIMEZONE} · Erinnerungen: ${config.EVENT_REMINDER_MINUTES.join(", ")||"aus"} Min.\nAuszahlungs-Mindestbetrag: ${config.PAYOUT_MINIMUM_CENTS!=null?formatMoney(config.PAYOUT_MINIMUM_CENTS):"keiner"}`},
         {name:`Hinweise (${warnings.length})`,value:warnings.length?warnings.map(w=>`• ${w}`).join("\n").slice(0,1024):"Keine offenen Konfigurationspunkte."},
       ],"Rollen werden in der .env gepflegt. Funktions-Channels können mit `/einstellungen kanal` gesetzt werden."),ephemeral:true});
+    }
+    if(sub==="rechte"){
+      // Rang-Rechte: ab Rang 9 Leitung (alles), ab Rang 7 Finanzen (Auszahlungen/Gutschriften). Ränge vergeben regelt /rang.
+      await i.deferReply({flags:MessageFlags.Ephemeral});
+      if(!settings||!i.guild)return i.editReply("Nur mit gesetzter DISCORD_GUILD_ID möglich.");
+      const roles=[...(await i.guild.roles.fetch()).values()].filter(r=>r&&!r.managed);
+      const from=n=>roles.filter(r=>(rankOfName(r.name)??0)>=n);
+      const leaders=from(9),finance=from(7).filter(r=>(rankOfName(r.name)??0)<9);
+      if(!leaders.length)return i.editReply("Keine Rang-Rollen ab Rang 9 gefunden („| 9 - …“). Tipp: zuerst /einstellungen raenge.");
+      const lines=[];
+      const set=(key,list,label)=>{try{settings.update({key,value:list.map(r=>r.id),actorId:u,actorRoleIds:memberRoleIds(i),actorIsOwner:true});lines.push(`✅ **${label}:** ${list.map(r=>`<@&${r.id}>`).join(", ")||"–"}`);}catch(error){lines.push(`❌ ${label}: ${error.message}`);}};
+      set("ROLE_LEADERS",leaders,"Leitung – darf alles");
+      set("ROLE_FINANCE",finance,"Finanzen – Auszahlungen & Gutschriften (Rang 9+ zusätzlich über Leitung)");
+      lines.push("","🎖️ **Ränge vergeben** (/rang): "+(config.RANK_ASSIGN_LIMITS??[]).map(e=>{const [a,b]=e.split("=").map(x=>x.trim());return `Rang ${a} → bis ${b}`;}).join(" · "));
+      lines.push("👥 **Rang 1–5:** sehen und nutzen alles, was die Familie darf (Channel-Rechte der Rollen).");
+      audit(db,g,u,"config.rank_rights",null,{leaders:leaders.length,finance:finance.length});
+      return i.editReply(presentInteractionPayload({embeds:[embed("🔐 Rang-Rechte",lines.join("\n").slice(0,4000))]}));
     }
     if(sub==="freunde"){
       await i.deferReply({flags:MessageFlags.Ephemeral});

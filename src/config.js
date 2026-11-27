@@ -80,6 +80,8 @@ const schema = z.object({
   // Rang-Namen der Familie (für /einstellungen raenge): „Nummer=Name“, kommagetrennt.
   RANK_NAMES: z.string().default("10=El Patron,9=Jefe,8=Consigliere,7=Promotore,6=Maestro,5=Gladio,4=Soldato,3=Picciotto,2=Novizio,1=Censore").transform(csv)
     .pipe(z.array(z.string().regex(/^\d{1,2}\s*=\s*[^,=]{1,60}$/, "Format: Nummer=Name, z. B. 10=El Patron")).max(25)),
+  // Wer darf bis zu welchem Rang vergeben (/rang): „eigener Rang=höchster vergebbarer Rang“.
+  RANK_ASSIGN_LIMITS: z.string().default("6=3,7=5,8=6,9=9,10=10").transform(csv).pipe(z.array(z.string().regex(/^\d{1,2}\s*=\s*\d{1,2}$/, "Format: Rang=bis Rang, z. B. 6=3")).max(20)),
   RANK_ROLES_JSON: jsonValue("[]").pipe(z.array(z.object({ label: z.string().min(1).max(80), roleId: z.string().regex(SNOWFLAKE) })).max(25)),
   EVENT_MIN_PARTICIPANTS: z.coerce.number().int().min(0).max(500).default(0),
   EVENT_MIN_CHECK_MINUTES: z.coerce.number().int().min(5).max(1440).default(30),
