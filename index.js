@@ -23,6 +23,7 @@ import { sendWelcome } from "./src/welcome.js";
 import { trackRankChange } from "./src/rank-tracking.js";
 import { syncCorleoneEmojis } from "./src/emojis.js";
 import { guardBotOnlyRoles } from "./src/role-guard.js";
+import { guardRankChanges } from "./src/rank-guard.js";
 
 let config;
 try { config=loadConfig(); }
@@ -113,6 +114,11 @@ client.on(Events.GuildMemberUpdate,(_old,member)=>{
 client.on(Events.GuildMemberUpdate,(oldMember,member)=>{
   if(config.DISCORD_GUILD_ID&&member.guild.id!==config.DISCORD_GUILD_ID)return;
   void guardBotOnlyRoles({db,client,config,oldMember,member}).then(r=>{if(r.length)console.log(`Von Hand vergebene Bot-Rolle entfernt: ${member.displayName??member.id}`);}).catch(error=>console.warn("Rollenschutz:",error.message));
+});
+// Ränge über das Discord-Menü: Grenzen je Rang prüfen (Rang 6 bis 3 usw.), Verstöße sofort zurücknehmen.
+client.on(Events.GuildMemberUpdate,(oldMember,member)=>{
+  if(config.DISCORD_GUILD_ID&&member.guild.id!==config.DISCORD_GUILD_ID)return;
+  void guardRankChanges({db,client,config,oldMember,member}).then(r=>{if(r&&!r.allowed)console.log(`Rang-Änderung zurückgenommen (${member.displayName}): ${r.problem}`);}).catch(error=>console.warn("Rang-Grenze:",error.message));
 });
 client.on(Events.GuildMemberUpdate,(oldMember,newMember)=>{void trackRankChange({db,config,oldMember,newMember}).catch(error=>console.warn("Rangänderung nicht protokolliert:",error.message));});
 client.on(Events.GuildMemberUpdate,(_old,member)=>{
