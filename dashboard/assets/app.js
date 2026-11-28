@@ -524,6 +524,15 @@ async function loadMembers() {
     un.forEach(u => { state.names[u.userId] = u.name; });
   }
   document.querySelectorAll("#tab-members .search").forEach(filterList);
+  loadBlacklist().catch(() => { $("blacklist-panel").hidden = true; });
+}
+// ------------------------------------------------------------------ Blacklist (nur über IDs)
+async function loadBlacklist() {
+  const data = await api("/api/blacklist");
+  $("blacklist-panel").hidden = false;
+  $("blacklist-title").textContent = `Blacklist (${data.entries.length})`;
+  $("blacklist-tools").innerHTML = data.canEdit ? btn("Person sperren", "blacklist-add", {}, "reject") : "";
+  $("blacklist-list").innerHTML = data.entries.map(e => `<div class="row manage-card"><div><div class="row-title">⛔ ${escapeHtml(e.name || (e.user_id && state.names[e.user_id]) || "Unbekannt")}</div><div class="row-sub">${e.ingame_id ? `Ingame-ID <b>${escapeHtml(e.ingame_id)}</b> · ` : ""}${e.user_id ? `Discord-ID <b>${escapeHtml(e.user_id)}</b> · ` : ""}${e.action === "kick" ? "Kick" : "Bann"} · ${escapeHtml(e.reason)} · ${escapeHtml(new Date(e.created_at).toLocaleDateString("de-DE"))} von ${escapeHtml(state.names[e.created_by] ?? "Staff")}</div></div>${data.canEdit ? `<div class="actions">${btn("Entfernen", "blacklist-remove", { id: e.id })}</div>` : ""}</div>`).join("") || empty("Niemand auf der Blacklist.");
 }
 
 const loaders = { members: loadMembers, overview: loadOverview, applications: loadApplications, tickets: loadTickets, events: loadEvents, finance: loadFinance, payouts: loadPayouts, sanctions: loadSanctions, giveaways: loadGiveaways, stats: loadStats, audit: loadAudit };
@@ -753,3 +762,16 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
 // Kein Zoomen (Zwei-Finger, Doppeltippen, beim Antippen von Feldern) – auf dem Handy soll es sich wie eine App anfühlen.
 for (const type of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(type, event => event.preventDefault(), { passive: false });
 document.addEventListener("touchmove", event => { if (event.touches.length > 1) event.preventDefault(); }, { passive: false });
+
+// Blacklist-Aktionen (nach der Definition von actions).
+Object.assign(actions, {
+  "blacklist-add": () => openForm({ eyebrow: "BLACKLIST", title: "Person sperren", danger: true, submit: "Sperren",
+    intro: "<p>Mindestens <b>eine ID</b> angeben – geprüft wird nur über IDs. Ist die Person gerade auf dem Server, wird sie sofort entfernt.</p>",
+    fields: [{ name: "userId", label: "Discord-ID", hint: "(Rechtsklick auf die Person → „Benutzer-ID kopieren“)", max: 20 },
+      { name: "ingameId", label: "Ingame-ID", max: 10 },
+      { name: "name", label: "Name", hint: "(nur Notiz, wird nicht geprüft)", max: 80 },
+      { name: "reason", label: "Grund", required: true, max: 300 },
+      { name: "action", label: "Aktion", type: "select", options: [["ban", "Bannen"], ["kick", "Kicken"]], value: "ban" }],
+    onSubmit: async v => { const r = await post("/api/blacklist", v); await loadBlacklist(); return r; } }),
+  "blacklist-remove": ({ id }) => confirmAction("Von der Blacklist entfernen?", "Die Person kann danach wieder beitreten. Ein bestehender Bann in Discord bleibt – den hebst du in den Servereinstellungen auf.", "Entfernen", async () => { const r = await post(`/api/blacklist/${id}/remove`, {}); await loadBlacklist(); return r; }),
+});

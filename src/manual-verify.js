@@ -3,6 +3,7 @@ import { audit } from "./database.js";
 import { BRAND_COLOR } from "./presentation.js";
 import { LOGBOOK_FORUMS, renameLogbook } from "./logbooks.js";
 import { buildVerification, createVerificationService } from "./services/verification.js";
+import { checkVerified } from "./blacklist.js";
 
 export class VerifyError extends Error {}
 
@@ -30,6 +31,7 @@ export async function verifyMemberManually({ db, client, config, guild, userId, 
   if (failed.length) notes.push("Die Verifiziert-Rolle konnte nicht vergeben werden (Rollen-Reihenfolge prüfen).");
   try { verifications.save({ guildId: guild.id, userId, data, roleResult: roleIds.length ? (failed.length ? "teilweise fehlgeschlagen" : "vergeben") : null, actorId, manual: true }); }
   catch (error) { throw new VerifyError(error.message); }
+  void checkVerified({ db, client, guild, userId, ingameId: data.ingameId }).catch(() => {});
   for (const kind of Object.keys(LOGBOOK_FORUMS)) void renameLogbook({ db, client, guildId: guild.id, userId, title: data.nickname, kind }).catch(() => {});
   void member.send({ embeds: [new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "CORLEONE  •  VERIFIZIERUNG" }).setTitle(before ? "✏️ Dein Name wurde geändert" : "✅ Du wurdest verifiziert")
     .setDescription(`Das Team hat dich ${before ? "umbenannt" : "verifiziert"}. Dein Name lautet jetzt **${data.nickname}**.${before ? `\nVorher: ${before.nickname}` : ""}`).setTimestamp()] }).catch(() => {});

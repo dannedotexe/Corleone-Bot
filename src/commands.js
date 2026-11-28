@@ -11,6 +11,7 @@ import { APPLICATION_KINDS, assignRankRole, createApplicationService } from "./s
 import { collectStats } from "./services/stats.js";
 import { CHANNEL_BINDINGS } from "./channel-setup.js";
 import { RankAssignError, assignRank } from "./rank-assign.js";
+import { checkVerified } from "./blacklist.js";
 import { SETTINGS } from "./services/settings.js";
 import { buildPanelPayload, statsEmbed } from "./staff-panel.js";
 import { describeSchedule } from "./services/event-series.js";
@@ -367,7 +368,7 @@ export function createHandler({db,finance,config,client,settings=null,series=nul
     }
     const roleIds=config.ROLE_VERIFIED??[],failedRoles=[];
     for(const roleId of roleIds){if(member.roles.cache.has(roleId))continue;await member.roles.add(roleId,"Corleone Verifizierung").catch(error=>{failedRoles.push(roleId);console.warn("Verifizierungsrolle nicht vergeben:",error.message);});}
-    try{verifications.save({guildId:i.guildId,userId:i.user.id,data,roleResult:roleIds.length?(failedRoles.length?"teilweise fehlgeschlagen":"vergeben"):null});}
+    try{verifications.save({guildId:i.guildId,userId:i.user.id,data,roleResult:roleIds.length?(failedRoles.length?"teilweise fehlgeschlagen":"vergeben"):null});void checkVerified({db,client,guild:i.guild,userId:i.user.id,ingameId:data.ingameId}).catch(()=>{});}
     catch(error){return i.editReply(presentInteractionPayload({content:error.message}));}
     for(const kind of Object.keys(LOGBOOK_FORUMS))void renameLogbook({db,client:i.client??client,guildId:i.guildId,userId:i.user.id,title:data.nickname,kind}).catch(()=>{});
     const previousName=verifiedBefore?.nickname;

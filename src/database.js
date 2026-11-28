@@ -128,6 +128,15 @@ const BASE_SCHEMA = `
  */
 export const MIGRATIONS = [
   { version: 1, name: "basisschema", up: db => db.exec(BASE_SCHEMA) },
+  {
+    version: 2,
+    name: "blacklist",
+    // Gesperrte Personen (per Discord-ID und/oder Ingame-ID). Einträge werden nicht gelöscht, sondern beendet (removed_at).
+    up: db => db.exec(`
+      CREATE TABLE IF NOT EXISTS blacklist (id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, user_id TEXT, ingame_id TEXT, name TEXT, reason TEXT NOT NULL, action TEXT NOT NULL DEFAULT 'ban' CHECK(action IN ('kick','ban')), created_by TEXT NOT NULL, created_at TEXT NOT NULL, removed_at TEXT, removed_by TEXT, CHECK(user_id IS NOT NULL OR ingame_id IS NOT NULL));
+      CREATE INDEX IF NOT EXISTS blacklist_active ON blacklist(guild_id, removed_at);
+    `),
+  },
 ];
 
 export function initializeSchema(db) {

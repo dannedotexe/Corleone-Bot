@@ -24,6 +24,7 @@ import { trackRankChange } from "./src/rank-tracking.js";
 import { syncCorleoneEmojis } from "./src/emojis.js";
 import { guardBotOnlyRoles } from "./src/role-guard.js";
 import { guardRankChanges } from "./src/rank-guard.js";
+import { checkJoin, handleBlacklistCheck } from "./src/blacklist.js";
 
 let config;
 try { config=loadConfig(); }
@@ -189,6 +190,11 @@ client.on(Events.GuildMemberRemove,member=>{
   }catch(error){console.error("Löschanfrage konnte nicht angelegt werden:",error.message);}
 });
 // Begrüßung neuer Spieler (Channel CHANNEL_WELCOME, optional DM). Texte über die Website änderbar.
+// Blacklist: gesperrte Personen beim Beitreten sofort kicken/bannen (vor der Begrüßung).
+client.on(Events.GuildMemberAdd,member=>{
+  if(config.DISCORD_GUILD_ID&&member.guild.id!==config.DISCORD_GUILD_ID)return;
+  void checkJoin({db,client,member}).then(r=>{if(r?.status&&r.status!=="skipped")console.log(`Blacklist: ${member.user?.tag??member.id} → ${r.status}`);}).catch(error=>console.warn("Blacklist:",error.message));
+});
 client.on(Events.GuildMemberAdd,member=>{void sendWelcome({db,client,config,member}).catch(error=>console.warn("Begrüßung fehlgeschlagen:",error.message));});
 // Aktivität: nur Zeitpunkt und Anzahl der Nachrichten, nie Inhalte (für Inaktivitäts-Check und Mitgliederprofil).
 const activity=createActivityService(db);
@@ -210,6 +216,8 @@ client.on(Events.MessageCreate,message=>{
   void handleLogbookMessage({db,config,message}).catch(error=>console.warn("Logbuch-Screenshot nicht verarbeitet:",error.message));
   // Bot-Vorschläge: einfach in den Channel schreiben – der Bot macht eine Vorschlags-Karte daraus.
   void handleSuggestionMessage({db,config,message}).catch(error=>console.warn("Vorschlag nicht verarbeitet:",error.message));
+  // #blacklist-check: ID reinschreiben → Bot antwortet, ob die Person gesperrt ist.
+  void handleBlacklistCheck({db,config,message}).catch(error=>console.warn("Blacklist-Prüfung:",error.message));
 });
 client.on(Events.MessageCreate,message=>{
   try{

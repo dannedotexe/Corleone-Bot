@@ -50,6 +50,7 @@ export const CHANNEL_BINDINGS = {
   CHANNEL_GIVEAWAYS: ["COMMUNITY", "giveaway"],
   CHANNEL_STAFF_DASHBOARD: ["STAFF", "staff-dashboard"],
   CHANNEL_SANCTION_LOG: ["STAFF", "sanktions-logs"],
+  CHANNEL_BLACKLIST: ["STAFF", "blacklist-check"],
   CHANNEL_FINANCE_LOG: ["STAFF", "auszahlungen"],
   CHANNEL_STATS: ["STAFF", "server-statistik"],
   CHANNEL_AUDIT_LOG: ["STAFF", "bot-logs"],

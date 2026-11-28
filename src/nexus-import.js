@@ -210,6 +210,7 @@ const AUTO_RULES = {
   CHANNEL_STATS: { name: /^(server-?)?statistik$/ },
   CHANNEL_AUDIT_LOG: { name: /^(bot-?logs?|audit-?logs?)$/ },
   CHANNEL_INVITE_TOURNAMENT: { name: /^invite-?turnier$/ },
+  CHANNEL_BLACKLIST: { name: /^black-?list(-?check)?$/ },
 };
 const plainName = name => String(name ?? "").toLowerCase().normalize("NFC").replace(/^[^a-z0-9äöüß]+/u, "").replace(/[^a-z0-9äöüß-]+$/u, "").trim();
 const isStaffCategory = name => /(staff|leitung|team|intern|admin|moderation|verwaltung)/.test(plainName(name));

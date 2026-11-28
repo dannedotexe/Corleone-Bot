@@ -42,6 +42,7 @@ export const CHANNEL_FUNCTIONS = [
   { key: "CHANNEL_GIVEAWAYS", label: "Giveaways", audience: "public", expect: ["giveaway", "gewinn"], perms: ["SendMessages", "EmbedLinks"] },
   { key: "CHANNEL_STAFF_DASHBOARD", label: "Staff-Dashboard-Panel", audience: "staff", expect: ["dashboard", "staff"], perms: ["SendMessages", "EmbedLinks"] },
   { key: "CHANNEL_SANCTION_LOG", label: "Sanktions-Log", audience: "staff", expect: ["sanktion"], perms: ["SendMessages", "EmbedLinks"] },
+  { key: "CHANNEL_BLACKLIST", label: "Blacklist", audience: "staff", expect: ["blacklist"], perms: ["SendMessages", "EmbedLinks", "ReadMessageHistory"] },
   { key: "CHANNEL_FINANCE_LOG", label: "Auszahlungs-Log", audience: "staff", expect: ["auszahl", "finanz", "konto", "geld"], perms: ["SendMessages", "EmbedLinks"] },
   { key: "CHANNEL_STATS", label: "Statistik", audience: "any", expect: ["statist"], perms: ["SendMessages", "EmbedLinks"] },
   { key: "CHANNEL_AUDIT_LOG", label: "Allgemeines Audit-Log", audience: "staff", expect: ["log", "audit", "protokoll"], avoid: ["sanktion", "ticket", "auszahl", "event"], perms: ["SendMessages", "EmbedLinks"], important: true },

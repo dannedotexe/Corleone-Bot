@@ -56,6 +56,8 @@ import { LOGBOOK_FORUMS, applyLogbookTemplate, createMissingLogbooks, logbookSta
 import { RESET_CONFIRM_WORD, backupBeforeReset, resetData, resetPreview } from "./services/reset.js";
 import { PANEL_TEXTS, createTextsService } from "./services/texts.js";
 import { applyBlueprint, copyJob } from "./server-copy.js";
+import { BlacklistError, createBlacklistService } from "./services/blacklist.js";
+import { enforceExisting, refreshBlacklistPost } from "./blacklist.js";
 import { BLUEPRINT_CONFIRM_WORD, SETTINGS_CONFIRM_WORD, applySettingsImport, autoAssignChannels, previewBlueprint, resolveSettingsImport, validateBlueprint } from "./nexus-import.js";
 import { eventButtons, eventEmbed, giveawayButtons, giveawayCard, parseEventDate, ticketActions, ticketCard } from "./commands.js";
 
@@ -406,6 +408,12 @@ export function createDashboardApi({ db, client, config, settings = null, series
     [/^\/api\/reset$/, async member => {
       needOwner(member);
       return { areas: resetPreview(db, guildId), confirmWord: RESET_CONFIRM_WORD };
+    }],
+    // Blacklist: sehen darf Staff, ändern nur die Leitung.
+    [/^\/api\/blacklist$/, async member => {
+      need(member, "staff", "Staff-Rolle");
+      const entries = createBlacklistService(db).active(guildId);
+      return withNames({ entries, canEdit: can(member, "leaders") }, entries.flatMap(e => [e.created_by, e.user_id].filter(Boolean)));
     }],
     // Import aus dem Nexus-Bot: Fortschritt des Server-Aufbaus (läuft im Hintergrund).
     [/^\/api\/import\/blueprint\/status$/, async member => {
@@ -1010,6 +1018,20 @@ export function createDashboardApi({ db, client, config, settings = null, series
       if (!result.sent) throw new HttpError(502, "Der Wochenbericht konnte nicht gesendet werden (Channel nicht erreichbar oder keine Rechte).");
       return { message: "Wochenbericht der Vorwoche gesendet." };
     }],
+    [/^\/api\/blacklist(?:\/([\w-]+)\/remove)?$/, async (member, body, [, removeId]) => {
+      need(member, "leaders", "Leitungsrolle");
+      const service = createBlacklistService(db);
+      let entry, note = "";
+      try { entry = removeId ? service.remove({ guildId, id: removeId, actorId: member.id }) : service.add({ guildId, userId: body.userId, ingameId: body.ingameId, name: body.name, reason: body.reason, action: body.action, actorId: member.id }); }
+      catch (error) { if (error instanceof BlacklistError) throw new HttpError(400, error.message); throw error; }
+      if (!removeId) {
+        const r = await enforceExisting({ db, client, guild: await guild(), entry }).catch(() => null);
+        if (r?.status === "ban" || r?.status === "kick") note = ` Die Person war auf dem Server und wurde ${r.status === "ban" ? "gebannt" : "gekickt"}.`;
+        else if (r?.status === "failed") note = " Die Person ist auf dem Server, konnte aber nicht entfernt werden (Bot-Rechte/Rollen-Reihenfolge prüfen).";
+      }
+      await refreshBlacklistPost({ db, client, config }).catch(() => {});
+      return { message: removeId ? "Von der Blacklist entfernt. (Ein Bann bleibt bestehen – ggf. in Discord aufheben.)" : `Auf die Blacklist gesetzt.${note}` };
+    }],
     // Import aus dem Nexus-Bot (nur Bot-Owner). Erst Vorschau, dann mit Bestätigungswort ausführen.
     [/^\/api\/import\/blueprint(\/preview)?$/, async (member, body, [, preview]) => {
       needOwner(member);
@@ -1207,6 +1229,7 @@ export function createDashboardApi({ db, client, config, settings = null, series
       catch (error) { throw new HttpError(400, error.message); }
       const key = String(body.key);
       let note = "";
+      if (key === "CHANNEL_BLACKLIST") await refreshBlacklistPost({ db, client, config }).catch(() => {});
       if (PANEL_CHANNEL_KEYS.includes(key) || key === "TICKET_CATEGORIES_JSON" || key === "TIMEZONE") {
         const panels = await ensurePanels({ db, client, config, series, only: key === "TICKET_CATEGORIES_JSON" ? ["CHANNEL_TICKET_PANEL"] : key === "TIMEZONE" ? ["CHANNEL_ACTIVITY_BOARD"] : [key] }).catch(() => []);
         if (panels.some(p => p.status === "posted")) note = " Das Panel wurde im Channel gepostet.";

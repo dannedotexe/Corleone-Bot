@@ -4,6 +4,7 @@ import { PANEL_CHANNEL_KEYS, ensurePanels, panelList } from "../panels.js";
 import { autoAssignChannels } from "../nexus-import.js";
 import { applyRankNames } from "../rank-names.js";
 import { rankOfName } from "../rank-assign.js";
+import { refreshBlacklistPost } from "../blacklist.js";
 import { FRIEND_EXCLUDE_DEFAULT, mirrorFamilyAccess } from "../friend-access.js";
 import { PANEL_SETTING_KEY, VIEWS, buildPanelPayload, buildView } from "../staff-panel.js";
 import { audit, getSetting, setSetting } from "../database.js";
@@ -104,6 +105,7 @@ export function createAdminCommands({ answer, can, client, config, db, finance, 
         for(const c of auto.changes){try{settings.update({key:c.key,value:c.value,actorId:u,actorRoleIds:memberRoleIds(i),actorIsOwner:isOwner(i)});assigned.push(`🔗 **${c.label}** → ${c.display}`);}catch{}}
       }
       const results=await ensurePanels({db,client,config,series}).catch(error=>{console.warn("Panels:",error.message);return [];});
+      const bl=await refreshBlacklistPost({db,client,config}).catch(()=>null);if(bl)results.push({panel:"Blacklist",status:bl==="posted"?"posted":"ok"});
       const status={posted:"✅ neu gesendet",adopted:"✅ übernommen",ok:"✅ aktualisiert",unknown:"⚠️ Discord nicht erreichbar – später erneut",channel_unavailable:"❌ Channel nicht erreichbar (Bot-Rechte prüfen)",not_ready:"⏳ noch nicht bereit",failed:"❌ Senden fehlgeschlagen (Bot-Rechte prüfen)"};
       const done=results.map(r=>`${status[r.status]??r.status} – **${r.panel}**`);
       const missing=panelList().filter(p=>!config[p.channelKey]).map(p=>`➖ **${p.label}** – kein Channel eingestellt (\`/einstellungen kanal\` oder Website)`);

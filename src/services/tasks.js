@@ -116,6 +116,10 @@ export function createTaskService(db, { timezone = () => "Europe/Vienna" } = {})
     if (needsInvitee(type)) {
       if (!inviteeId) throw new TaskError("Bitte angeben, wen du eingeladen hast.", "INVITEE");
       if (inviteeId === userId) throw new TaskError("Dich selbst kannst du nicht einladen. 😉", "INVITEE");
+      // Blacklist: für gesperrte Personen gibt es keinen Invite (Discord-ID oder verifizierte Ingame-ID).
+      const ingame = db.prepare("SELECT ingame_id FROM member_verifications WHERE guild_id=? AND user_id=?").get(guildId, inviteeId)?.ingame_id ?? "";
+      if (db.prepare("SELECT 1 FROM blacklist WHERE guild_id=? AND removed_at IS NULL AND (user_id=? OR (ingame_id IS NOT NULL AND ingame_id=?))").get(guildId, inviteeId, ingame))
+        throw new TaskError("Diese Person steht auf der Blacklist – dafür gibt es keinen Invite.", "BLACKLISTED");
       const taken = db.prepare("SELECT user_id FROM task_logs WHERE guild_id=? AND invitee_id=? AND status<>'rejected' LIMIT 1").get(guildId, inviteeId);
       if (taken) throw new TaskError(taken.user_id === userId ? "Für diese Person hast du schon einen Invite eingereicht." : "Für diese Person hat schon jemand anderes einen Invite eingereicht.", "INVITEE");
     }
