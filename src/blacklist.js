@@ -49,7 +49,7 @@ export function blacklistPayload(entries) {
   let text = intro, shown = 0;
   for (const line of lines) { if (text.length + line.length + 1 > 3900) break; text += `${line}\n`; shown++; }
   if (!lines.length) text += "*Niemand auf der Blacklist.*";
-  const embed = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "CORLEONE  •  BLACKLIST" }).setTitle(`⛔ Blacklist-Check (${entries.length} gesperrt)`)
+  const embed = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "CORLEONE  •  BLACKLIST" }).setTitle("⛔ Blacklist-Check")
     .setDescription(text).setFooter({ text: `${shown < entries.length ? `+${entries.length - shown} weitere auf der Website · ` : ""}aktualisiert sich automatisch` }).setTimestamp();
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("bl:check").setLabel("ID prüfen").setEmoji("🔎").setStyle(ButtonStyle.Primary),
