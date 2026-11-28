@@ -766,9 +766,9 @@ document.addEventListener("touchmove", event => { if (event.touches.length > 1) 
 // Blacklist-Aktionen (nach der Definition von actions).
 Object.assign(actions, {
   "blacklist-add": () => openForm({ eyebrow: "BLACKLIST", title: "Person sperren", danger: true, submit: "Sperren",
-    intro: "<p>Ingame-ID oder Discord-ID und Grund – die Person wird gebannt (sofort, falls sie auf dem Server ist, sonst beim Beitreten bzw. Verifizieren).</p>",
-    fields: [{ name: "id", label: "Ingame-ID oder Discord-ID", required: true, max: 20 },
+    intro: "<p>Ingame-ID und Grund – die Person wird gebannt (sofort, falls sie auf dem Server ist, sonst beim Beitreten bzw. Verifizieren).</p>",
+    fields: [{ name: "id", label: "Ingame-ID", required: true, max: 10 },
       { name: "reason", label: "Grund", required: true, max: 300 }],
-    onSubmit: async v => { const id = String(v.id).trim(); const r = await post("/api/blacklist", { reason: v.reason, action: "ban", ...(/^\d{17,20}$/.test(id) ? { userId: id } : { ingameId: id }) }); await loadBlacklist(); return r; } }),
+    onSubmit: async v => { const id = String(v.id).trim(); const r = await post("/api/blacklist", { reason: v.reason, action: "ban", ingameId: id }); await loadBlacklist(); return r; } }),
   "blacklist-remove": ({ id }) => confirmAction("Von der Blacklist entfernen?", "Die Person kann danach wieder beitreten. Ein bestehender Bann in Discord bleibt – den hebst du in den Servereinstellungen auf.", "Entfernen", async () => { const r = await post(`/api/blacklist/${id}/remove`, {}); await loadBlacklist(); return r; }),
 });

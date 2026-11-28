@@ -45,7 +45,7 @@ export async function enforceExisting({ db, client, guild, entry }) {
 
 export function blacklistPayload(entries) {
   const lines = entries.map(e => `⛔ **${e.name || "Unbekannt"}**${e.ingame_id ? ` · ID \`${e.ingame_id}\`` : ""}${e.user_id ? ` · <@${e.user_id}>` : ""}\n　└ ${e.reason} · ${e.action === "kick" ? "Kick" : "Bann"} · <t:${Math.floor(Date.parse(e.created_at) / 1000)}:d>`);
-  const intro = "**Vor dem Einladen:** auf **🔎 ID prüfen** klicken und die Ingame-ID eingeben (oder die ID einfach hier reinschreiben).\nSperren und entsperren darf die Leitung. Geprüft wird nur über IDs.\n\n";
+  const intro = "**Vor dem Einladen:** auf **🔎 ID prüfen** klicken und die Ingame-ID eingeben (oder sie einfach hier reinschreiben).\nSperren und entsperren darf die Leitung. Geprüft wird nur über die Ingame-ID.\n\n";
   let text = intro, shown = 0;
   for (const line of lines) { if (text.length + line.length + 1 > 3900) break; text += `${line}\n`; shown++; }
   if (!lines.length) text += "*Niemand auf der Blacklist.*";
@@ -65,7 +65,8 @@ const input = (id, label, { required = false, max = 20, placeholder = "", style 
   return new ActionRowBuilder().addComponents(field);
 };
 const isLeader = (i, config) => (config.BOT_OWNER_IDS ?? []).includes(i.user.id) || accessGroups(config).leaders.some(id => i.member?.roles?.cache?.has(id));
-const parseId = raw => { const t = String(raw ?? "").trim().replace(/^<@!?(\d+)>$/, "$1"); return /^\d{17,20}$/.test(t) ? { userId: t } : /^\d{1,10}$/.test(t) ? { ingameId: t } : null; };
+// Nur Ingame-IDs (Ziffern, bis 10 Stellen).
+const parseId = raw => { const t = String(raw ?? "").trim(); return /^\d{1,10}$/.test(t) ? { ingameId: t } : null; };
 
 /** Knöpfe und Formulare des Blacklist-Panels (customId „bl:…“). Rechte werden hier serverseitig geprüft. */
 export async function handleBlacklistInteraction({ i, db, client, config }) {
@@ -74,11 +75,11 @@ export async function handleBlacklistInteraction({ i, db, client, config }) {
   if (i.isButton()) {
     if (action !== "check" && !isLeader(i, config)) return ephemeral("Sperren und entsperren darf nur die Leitung.");
     const modal = new ModalBuilder().setCustomId(`bl:m:${action}`);
-    if (action === "check") modal.setTitle("Blacklist prüfen").addComponents(input("id", "Ingame-ID oder Discord-ID", { required: true, placeholder: "z. B. 4711" }));
+    if (action === "check") modal.setTitle("Blacklist prüfen").addComponents(input("id", "Ingame-ID", { required: true, max: 10, placeholder: "z. B. 4711" }));
     else if (action === "add") modal.setTitle("Person sperren").addComponents(
-      input("id", "Ingame-ID oder Discord-ID", { required: true, placeholder: "z. B. 4711" }),
+      input("id", "Ingame-ID", { required: true, max: 10, placeholder: "z. B. 4711" }),
       input("reason", "Grund", { required: true, max: 300, style: TextInputStyle.Paragraph }));
-    else modal.setTitle("Person entsperren").addComponents(input("id", "Ingame-ID oder Discord-ID", { required: true }));
+    else modal.setTitle("Person entsperren").addComponents(input("id", "Ingame-ID", { required: true, max: 10, placeholder: "z. B. 4711" }));
     return i.showModal(modal);
   }
   if (!i.isModalSubmit() || action !== "m") return null;
@@ -86,9 +87,9 @@ export async function handleBlacklistInteraction({ i, db, client, config }) {
   const field = id => { try { return i.fields.getTextInputValue(id); } catch { return ""; } };
   if (step === "check") {
     const id = parseId(field("id"));
-    if (!id) return ephemeral("Bitte eine Ingame-ID (nur Ziffern) oder Discord-ID eingeben.");
+    if (!id) return ephemeral("Bitte eine Ingame-ID eingeben (nur Ziffern).");
     const entry = service.match({ guildId: i.guildId, ...id });
-    const label = id.ingameId ? `Ingame-ID **${id.ingameId}**` : `<@${id.userId}>`;
+    const label = `Ingame-ID **${id.ingameId}**`;
     return ephemeral(entry ? `⛔ ${label} steht auf der **Blacklist** – nicht einladen!\nGrund: ${entry.reason}${entry.name ? ` · Notiz: ${entry.name}` : ""}` : `✅ ${label} steht **nicht** auf der Blacklist.`);
   }
   if (!isLeader(i, config)) return ephemeral("Sperren und entsperren darf nur die Leitung.");
@@ -96,7 +97,7 @@ export async function handleBlacklistInteraction({ i, db, client, config }) {
     if (step === "add") {
       // Nur ID + Grund; gesperrt wird immer per Bann.
       const id = parseId(field("id"));
-      if (!id) return ephemeral("Bitte eine Ingame-ID (nur Ziffern) oder Discord-ID eingeben.");
+      if (!id) return ephemeral("Bitte eine Ingame-ID eingeben (nur Ziffern).");
       const entry = service.add({ guildId: i.guildId, ...id, reason: field("reason"), action: "ban", actorId: i.user.id });
       const r = await enforceExisting({ db, client, guild: i.guild, entry }).catch(() => null);
       await refreshBlacklistPost({ db, client, config }).catch(() => {});
@@ -104,7 +105,7 @@ export async function handleBlacklistInteraction({ i, db, client, config }) {
     }
     const id = parseId(field("id"));
     const entry = id && service.match({ guildId: i.guildId, ...id });
-    if (!entry) return ephemeral("Diese ID steht nicht auf der Blacklist.");
+    if (!entry) return ephemeral("Diese Ingame-ID steht nicht auf der Blacklist.");
     service.remove({ guildId: i.guildId, id: entry.id, actorId: i.user.id });
     await refreshBlacklistPost({ db, client, config }).catch(() => {});
     return ephemeral("✅ Entsperrt. Ein bestehender Bann in Discord bleibt – den hebst du in den Servereinstellungen auf.");
@@ -130,15 +131,14 @@ export async function refreshBlacklistPost({ db, client, config }) {
 
 /**
  * #blacklist-check: Vor dem Einladen die ID in den Channel schreiben – der Bot antwortet ✅/⛔. Erkannt werden
- * Ingame-ID (nur Ziffern, bis 10 Stellen), Discord-ID (17–20 Ziffern) oder eine @Erwähnung. Frage und Antwort
+ * Ingame-ID (nur Ziffern, bis 10 Stellen). Frage und Antwort
  * verschwinden nach 2 Minuten wieder, damit die Liste oben im Channel sichtbar bleibt.
  */
 export async function handleBlacklistCheck({ db, config, message, keepMs = 120_000 }) {
   if (!config.CHANNEL_BLACKLIST || message.channelId !== config.CHANNEL_BLACKLIST) return null;
   const text = String(message.content ?? "").trim();
-  const mention = /^<@!?(\d{17,20})>$/.exec(text)?.[1] ?? null;
-  const userId = mention ?? (/^\d{17,20}$/.test(text) ? text : null), ingameId = !userId && /^\d{1,10}$/.test(text) ? text : null;
-  if (!userId && !ingameId) return null;
+  const ingameId = /^\d{1,10}$/.test(text) ? text : null, userId = null;
+  if (!ingameId) return null;
   const entry = createBlacklistService(db).match({ guildId: message.guildId, userId, ingameId });
   const label = ingameId ? `Ingame-ID **${ingameId}**` : `<@${userId}>`;
   const reply = entry
