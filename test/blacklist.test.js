@@ -44,3 +44,18 @@ test("#blacklist-check: ID reinschreiben → ✅ oder ⛔, andere Nachrichten we
   assert.equal(await handleBlacklistCheck({ db, config, message: msg("4711", "other"), keepMs: 0 }), null);
   assert.match(replies[0], /⛔.*nicht einladen/); assert.match(replies[1], /✅/);
 });
+
+test("Blacklist-Panel: Knöpfe; Prüfen für alle, Sperren nur Leitung", async () => {
+  const { handleBlacklistInteraction, blacklistPayload } = await import("../src/blacklist.js");
+  assert.deepEqual(blacklistPayload([]).components[0].components.map(b => b.data.custom_id), ["bl:check", "bl:add", "bl:remove"]);
+  const db = testDb(), config = { ROLE_LEADERS: ["lead"], BOT_OWNER_IDS: [] }, out = [];
+  createBlacklistService(db).add({ guildId: G, ingameId: "4711", reason: "Betrug", actorId: "u" });
+  const base = (customId, extra = {}) => ({ customId, guildId: G, user: { id: "x" }, member: { roles: { cache: new Map() } }, isButton: () => false, isModalSubmit: () => false,
+    reply: async p => out.push(p.content), editReply: async p => out.push(p.content), deferReply: async function () { this.deferred = true; }, showModal: async m => out.push(`modal:${m.data.custom_id}`), ...extra });
+  await handleBlacklistInteraction({ i: base("bl:add", { isButton: () => true }), db, client: {}, config });
+  assert.match(out.pop(), /nur die Leitung/);
+  await handleBlacklistInteraction({ i: base("bl:check", { isButton: () => true }), db, client: {}, config });
+  assert.equal(out.pop(), "modal:bl:m:check");
+  await handleBlacklistInteraction({ i: base("bl:m:check", { isModalSubmit: () => true, fields: { getTextInputValue: () => "4711" } }), db, client: {}, config });
+  assert.match(out.pop(), /⛔.*nicht einladen/);
+});

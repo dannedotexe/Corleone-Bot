@@ -1,7 +1,8 @@
-import { EmbedBuilder } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
+import { accessGroups } from "./config.js";
 import { audit, getSetting, setSetting } from "./database.js";
 import { BRAND_COLOR } from "./presentation.js";
-import { createBlacklistService } from "./services/blacklist.js";
+import { BlacklistError, createBlacklistService } from "./services/blacklist.js";
 
 /**
  * Blacklist durchsetzen: Wer drauf steht, wird beim Beitreten (Discord-ID) bzw. beim Verifizieren (Ingame-ID)
@@ -44,11 +45,69 @@ export async function enforceExisting({ db, client, guild, entry }) {
 
 export function blacklistPayload(entries) {
   const lines = entries.map(e => `⛔ **${e.name || "Unbekannt"}**${e.ingame_id ? ` · ID \`${e.ingame_id}\`` : ""}${e.user_id ? ` · <@${e.user_id}>` : ""}\n　└ ${e.reason} · ${e.action === "kick" ? "Kick" : "Bann"} · <t:${Math.floor(Date.parse(e.created_at) / 1000)}:d>`);
-  let text = "", shown = 0;
+  const intro = "**Vor dem Einladen:** auf **🔎 ID prüfen** klicken und die Ingame-ID eingeben (oder die ID einfach hier reinschreiben).\nSperren und entsperren darf die Leitung. Geprüft wird nur über IDs.\n\n";
+  let text = intro, shown = 0;
   for (const line of lines) { if (text.length + line.length + 1 > 3900) break; text += `${line}\n`; shown++; }
-  const embed = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "CORLEONE  •  BLACKLIST" }).setTitle(`⛔ Blacklist (${entries.length})`)
-    .setDescription(text || "Niemand auf der Blacklist.").setFooter({ text: `${shown < entries.length ? `+${entries.length - shown} weitere auf der Website · ` : ""}Pflege auf der Website · aktualisiert sich automatisch` }).setTimestamp();
-  return { embeds: [embed], allowedMentions: { parse: [] } };
+  if (!lines.length) text += "*Niemand auf der Blacklist.*";
+  const embed = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "CORLEONE  •  BLACKLIST" }).setTitle(`⛔ Blacklist-Check (${entries.length} gesperrt)`)
+    .setDescription(text).setFooter({ text: `${shown < entries.length ? `+${entries.length - shown} weitere auf der Website · ` : ""}aktualisiert sich automatisch` }).setTimestamp();
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("bl:check").setLabel("ID prüfen").setEmoji("🔎").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("bl:add").setLabel("Sperren").setEmoji("⛔").setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId("bl:remove").setLabel("Entsperren").setEmoji("✅").setStyle(ButtonStyle.Secondary));
+  return { embeds: [embed], components: [row], allowedMentions: { parse: [] } };
+}
+
+const input = (id, label, { required = false, max = 20, placeholder = "", style = TextInputStyle.Short, value } = {}) => {
+  const field = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(required).setMaxLength(max);
+  if (placeholder) field.setPlaceholder(placeholder);
+  if (value) field.setValue(value);
+  return new ActionRowBuilder().addComponents(field);
+};
+const isLeader = (i, config) => (config.BOT_OWNER_IDS ?? []).includes(i.user.id) || accessGroups(config).leaders.some(id => i.member?.roles?.cache?.has(id));
+const parseId = raw => { const t = String(raw ?? "").trim().replace(/^<@!?(\d+)>$/, "$1"); return /^\d{17,20}$/.test(t) ? { userId: t } : /^\d{1,10}$/.test(t) ? { ingameId: t } : null; };
+
+/** Knöpfe und Formulare des Blacklist-Panels (customId „bl:…“). Rechte werden hier serverseitig geprüft. */
+export async function handleBlacklistInteraction({ i, db, client, config }) {
+  const [, action, step] = i.customId.split(":"), service = createBlacklistService(db);
+  const ephemeral = content => (i.deferred || i.replied ? i.editReply({ content }) : i.reply({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } }));
+  if (i.isButton()) {
+    if (action !== "check" && !isLeader(i, config)) return ephemeral("Sperren und entsperren darf nur die Leitung.");
+    const modal = new ModalBuilder().setCustomId(`bl:m:${action}`);
+    if (action === "check") modal.setTitle("Blacklist prüfen").addComponents(input("id", "Ingame-ID oder Discord-ID", { required: true, placeholder: "z. B. 4711" }));
+    else if (action === "add") modal.setTitle("Person sperren").addComponents(
+      input("ingame", "Ingame-ID", { placeholder: "z. B. 4711" }), input("discord", "Discord-ID (optional)", { placeholder: "17–20 Ziffern" }),
+      input("reason", "Grund", { required: true, max: 300, style: TextInputStyle.Paragraph }), input("name", "Name (nur Notiz)", { max: 80 }),
+      input("kind", "Bann oder Kick", { max: 4, value: "bann", placeholder: "bann / kick" }));
+    else modal.setTitle("Person entsperren").addComponents(input("id", "Ingame-ID oder Discord-ID", { required: true }));
+    return i.showModal(modal);
+  }
+  if (!i.isModalSubmit() || action !== "m") return null;
+  await i.deferReply({ flags: MessageFlags.Ephemeral });
+  const field = id => { try { return i.fields.getTextInputValue(id); } catch { return ""; } };
+  if (step === "check") {
+    const id = parseId(field("id"));
+    if (!id) return ephemeral("Bitte eine Ingame-ID (nur Ziffern) oder Discord-ID eingeben.");
+    const entry = service.match({ guildId: i.guildId, ...id });
+    const label = id.ingameId ? `Ingame-ID **${id.ingameId}**` : `<@${id.userId}>`;
+    return ephemeral(entry ? `⛔ ${label} steht auf der **Blacklist** – nicht einladen!\nGrund: ${entry.reason}${entry.name ? ` · Notiz: ${entry.name}` : ""}` : `✅ ${label} steht **nicht** auf der Blacklist.`);
+  }
+  if (!isLeader(i, config)) return ephemeral("Sperren und entsperren darf nur die Leitung.");
+  try {
+    if (step === "add") {
+      const kind = /kick/i.test(field("kind")) ? "kick" : "ban";
+      const entry = service.add({ guildId: i.guildId, userId: field("discord"), ingameId: field("ingame"), name: field("name"), reason: field("reason"), action: kind, actorId: i.user.id });
+      const r = await enforceExisting({ db, client, guild: i.guild, entry }).catch(() => null);
+      await refreshBlacklistPost({ db, client, config }).catch(() => {});
+      return ephemeral(`⛔ Gesperrt.${r?.status === "ban" || r?.status === "kick" ? ` Die Person war auf dem Server und wurde ${r.status === "ban" ? "gebannt" : "gekickt"}.` : ""}`);
+    }
+    const id = parseId(field("id"));
+    const entry = id && service.match({ guildId: i.guildId, ...id });
+    if (!entry) return ephemeral("Diese ID steht nicht auf der Blacklist.");
+    service.remove({ guildId: i.guildId, id: entry.id, actorId: i.user.id });
+    await refreshBlacklistPost({ db, client, config }).catch(() => {});
+    return ephemeral("✅ Entsperrt. Ein bestehender Bann in Discord bleibt – den hebst du in den Servereinstellungen auf.");
+  } catch (error) { if (error instanceof BlacklistError) return ephemeral(`❌ ${error.message}`); throw error; }
 }
 
 /** Liste im Staff-Channel posten bzw. bearbeiten (nie doppelt). */
