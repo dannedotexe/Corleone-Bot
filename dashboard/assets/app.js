@@ -766,12 +766,9 @@ document.addEventListener("touchmove", event => { if (event.touches.length > 1) 
 // Blacklist-Aktionen (nach der Definition von actions).
 Object.assign(actions, {
   "blacklist-add": () => openForm({ eyebrow: "BLACKLIST", title: "Person sperren", danger: true, submit: "Sperren",
-    intro: "<p>Mindestens <b>eine ID</b> angeben – geprüft wird nur über IDs. Ist die Person gerade auf dem Server, wird sie sofort entfernt.</p>",
-    fields: [{ name: "userId", label: "Discord-ID", hint: "(Rechtsklick auf die Person → „Benutzer-ID kopieren“)", max: 20 },
-      { name: "ingameId", label: "Ingame-ID", max: 10 },
-      { name: "name", label: "Name", hint: "(nur Notiz, wird nicht geprüft)", max: 80 },
-      { name: "reason", label: "Grund", required: true, max: 300 },
-      { name: "action", label: "Aktion", type: "select", options: [["ban", "Bannen"], ["kick", "Kicken"]], value: "ban" }],
-    onSubmit: async v => { const r = await post("/api/blacklist", v); await loadBlacklist(); return r; } }),
+    intro: "<p>Ingame-ID oder Discord-ID und Grund – die Person wird gebannt (sofort, falls sie auf dem Server ist, sonst beim Beitreten bzw. Verifizieren).</p>",
+    fields: [{ name: "id", label: "Ingame-ID oder Discord-ID", required: true, max: 20 },
+      { name: "reason", label: "Grund", required: true, max: 300 }],
+    onSubmit: async v => { const id = String(v.id).trim(); const r = await post("/api/blacklist", { reason: v.reason, action: "ban", ...(/^\d{17,20}$/.test(id) ? { userId: id } : { ingameId: id }) }); await loadBlacklist(); return r; } }),
   "blacklist-remove": ({ id }) => confirmAction("Von der Blacklist entfernen?", "Die Person kann danach wieder beitreten. Ein bestehender Bann in Discord bleibt – den hebst du in den Servereinstellungen auf.", "Entfernen", async () => { const r = await post(`/api/blacklist/${id}/remove`, {}); await loadBlacklist(); return r; }),
 });

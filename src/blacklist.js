@@ -76,9 +76,8 @@ export async function handleBlacklistInteraction({ i, db, client, config }) {
     const modal = new ModalBuilder().setCustomId(`bl:m:${action}`);
     if (action === "check") modal.setTitle("Blacklist prüfen").addComponents(input("id", "Ingame-ID oder Discord-ID", { required: true, placeholder: "z. B. 4711" }));
     else if (action === "add") modal.setTitle("Person sperren").addComponents(
-      input("ingame", "Ingame-ID", { placeholder: "z. B. 4711" }), input("discord", "Discord-ID (optional)", { placeholder: "17–20 Ziffern" }),
-      input("reason", "Grund", { required: true, max: 300, style: TextInputStyle.Paragraph }), input("name", "Name (nur Notiz)", { max: 80 }),
-      input("kind", "Bann oder Kick", { max: 4, value: "bann", placeholder: "bann / kick" }));
+      input("id", "Ingame-ID oder Discord-ID", { required: true, placeholder: "z. B. 4711" }),
+      input("reason", "Grund", { required: true, max: 300, style: TextInputStyle.Paragraph }));
     else modal.setTitle("Person entsperren").addComponents(input("id", "Ingame-ID oder Discord-ID", { required: true }));
     return i.showModal(modal);
   }
@@ -95,11 +94,13 @@ export async function handleBlacklistInteraction({ i, db, client, config }) {
   if (!isLeader(i, config)) return ephemeral("Sperren und entsperren darf nur die Leitung.");
   try {
     if (step === "add") {
-      const kind = /kick/i.test(field("kind")) ? "kick" : "ban";
-      const entry = service.add({ guildId: i.guildId, userId: field("discord"), ingameId: field("ingame"), name: field("name"), reason: field("reason"), action: kind, actorId: i.user.id });
+      // Nur ID + Grund; gesperrt wird immer per Bann.
+      const id = parseId(field("id"));
+      if (!id) return ephemeral("Bitte eine Ingame-ID (nur Ziffern) oder Discord-ID eingeben.");
+      const entry = service.add({ guildId: i.guildId, ...id, reason: field("reason"), action: "ban", actorId: i.user.id });
       const r = await enforceExisting({ db, client, guild: i.guild, entry }).catch(() => null);
       await refreshBlacklistPost({ db, client, config }).catch(() => {});
-      return ephemeral(`⛔ Gesperrt.${r?.status === "ban" || r?.status === "kick" ? ` Die Person war auf dem Server und wurde ${r.status === "ban" ? "gebannt" : "gekickt"}.` : ""}`);
+      return ephemeral(`⛔ Gesperrt.${r?.status === "ban" || r?.status === "kick" ? ` Die Person war auf dem Server und wurde gebannt.` : " Betritt sie den Server oder verifiziert sich damit, wird sie sofort gebannt."}`);
     }
     const id = parseId(field("id"));
     const entry = id && service.match({ guildId: i.guildId, ...id });
