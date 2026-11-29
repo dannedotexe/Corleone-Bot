@@ -71,3 +71,18 @@ test("Erinnerung: ohne Anmeldungen keine Nachricht; {minuten} ist eine feste Zah
   const { fillTemplate } = await import("../src/event-posts.js");
   assert.match(fillTemplate("in {minuten} Minuten", { name: "x", starts_at: inMinutes(15) }), /in 15 Minuten/);
 });
+
+test("Event-Ankündigung: Titel, Beginn, Treffpunkt, Anmeldestand, Banner und Knopf", async () => {
+  const { announcementPayload } = await import("../src/event-posts.js");
+  const { defaultsFor } = await import("../src/services/texts.js");
+  const event = { id: "e", name: "RP Fabrik", starts_at: "2026-11-29T15:30:00Z", location: "Fabrik", status: "scheduled", max_participants: 10 };
+  const p = announcementPayload({ event, texts: defaultsFor("events"), link: "https://discord.com/channels/1/2/3", signedUp: 4, banner: "https://x.example/b.gif" });
+  const e = p.embeds[0].data;
+  assert.equal(e.title, "📢 RP Fabrik");
+  assert.deepEqual(e.fields.map(f => f.name), ["🕒 Beginn", "📍 Treffpunkt", "🙋 Angemeldet"]);
+  assert.equal(e.fields[2].value, "**4** / 10");
+  assert.equal(e.image.url, "https://x.example/b.gif");
+  assert.equal(p.components[0].components[0].data.url, "https://discord.com/channels/1/2/3");
+  const ended = announcementPayload({ event, texts: defaultsFor("events"), link: "x", state: "ended" }).embeds[0].data;
+  assert.equal(ended.fields, undefined, "nach dem Ende nur noch der Status");
+});

@@ -59,15 +59,33 @@ export function eventCardPayload({ event, participants = [], texts = defaultsFor
   return { embeds: [embed], components };
 }
 
-function announcementPayload({ event, texts, link, pingRoles = [], state = event.status }) {
+/**
+ * Ankündigung als richtige Karte: Event-Name als Titel, Beginn mit Countdown, Treffpunkt, Anmeldestand, Banner und
+ * Anmelde-Knopf. Nach Beginn/Ende zeigt sie nur noch den Status. banner: öffentliches Bild (z. B. Familien-Banner).
+ */
+export function announcementPayload({ event, texts, link, pingRoles = [], state = event.status, signedUp = null, banner = null }) {
   const look = STATE[state];
   const embed = new EmbedBuilder().setColor(look?.color ?? colorNumber(texts.color || "#f2f2f2"))
-    .setDescription(`${look ? `${look.prefix}**${event.name}**` : fillTemplate(texts.announceText, event, { link })}`.slice(0, 4000));
+    .setTitle(`${look?.prefix ?? "📢 "}${event.name}`.slice(0, 256));
   if (texts.author) embed.setAuthor({ name: texts.author });
+  if (!look) {
+    const text = fillTemplate(texts.announceText, event, { link }).trim();
+    if (text) embed.setDescription(text.slice(0, 4000));
+    const t = unix(event.starts_at);
+    const fields = [{ name: "🕒 Beginn", value: `<t:${t}:t> Uhr\n<t:${t}:R>`, inline: true }];
+    if (event.location) fields.push({ name: "📍 Treffpunkt", value: event.location.slice(0, 1024), inline: true });
+    if (signedUp != null) fields.push({ name: "🙋 Angemeldet", value: `**${signedUp}**${event.max_participants ? ` / ${event.max_participants}` : ""}`, inline: true });
+    embed.addFields(fields);
+    if (banner) embed.setImage(banner);
+    if (texts.footer) embed.setFooter({ text: texts.footer.slice(0, 2048) });
+    embed.setTimestamp(new Date(event.starts_at));
+  }
   const components = link && !look ? [new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(link).setLabel(texts.announceButton || "Zur Anmeldung"))] : [];
   return { content: !look && pingRoles.length ? pingRoles.map(id => `<@&${id}>`).join(" ") : undefined, embeds: [embed], components, allowedMentions: { roles: look ? [] : pingRoles } };
 }
 
+// Familien-Banner von der eigenen Website (nur wenn sie öffentlich per https läuft).
+const bannerUrl = config => (/^https:\/\//.test(config.DASHBOARD_PUBLIC_URL ?? "") ? `${config.DASHBOARD_PUBLIC_URL.replace(/\/$/, "")}/assets/corleone-banner.gif?v=2` : null);
 const getChannel = (client, id) => (id && client.channels?.fetch ? client.channels.fetch(id).catch(() => null) : Promise.resolve(null));
 const messageLink = (guildId, channelId, messageId) => `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
 async function fetchMessage(client, channelId, messageId) {
@@ -94,7 +112,7 @@ export async function publishEvent({ db, client, config, event, fallbackChannel 
   if (announceSeparately) {
     const channel = await getChannel(client, config.CHANNEL_EVENT_ANNOUNCEMENTS);
     const link = messageLink(signup.guildId ?? config.DISCORD_GUILD_ID, signup.id, message.id);
-    announcement = channel ? await channel.send(announcementPayload({ event, texts, link, pingRoles })).catch(error => { console.warn("Event-Ankündigung fehlgeschlagen:", error.message); return null; }) : null;
+    announcement = channel ? await channel.send(announcementPayload({ event, texts, link, pingRoles, signedUp: participantsOf(db, event.id).length, banner: bannerUrl(config) })).catch(error => { console.warn("Event-Ankündigung fehlgeschlagen:", error.message); return null; }) : null;
   }
   return { channelId: signup.id, messageId: message.id, announceChannelId: announcement?.channelId ?? null, announceMessageId: announcement?.id ?? null, message, announcement };
 }
@@ -127,7 +145,7 @@ export async function refreshEventPosts({ db, client, config, event, state = eve
   if (card) await card.edit({ ...eventCardPayload({ event, participants: participantsOf(db, event.id), texts, state, series: seriesOf(db, event), botId: client.user?.id, waitlist: waitlistOf(db, event.id), overlaps: overlapsOf(db, event, config.EVENT_OVERLAP_MINUTES), exclusive: Boolean(config.EVENT_OVERLAP_EXCLUSIVE) }), content: state === "scheduled" ? card.content || null : null, allowedMentions: { parse: [] } }).catch(() => {});
   if (announcement) {
     const link = card ? messageLink(card.guildId ?? config.DISCORD_GUILD_ID, card.channelId, card.id) : "";
-    await announcement.edit({ ...announcementPayload({ event, texts, link, state }), content: state === "scheduled" ? announcement.content || null : null, allowedMentions: { parse: [] } }).catch(() => {});
+    await announcement.edit({ ...announcementPayload({ event, texts, link, state, signedUp: participantsOf(db, event.id).length, banner: bannerUrl(config) }), content: state === "scheduled" ? announcement.content || null : null, allowedMentions: { parse: [] } }).catch(() => {});
   }
   return Boolean(card);
 }
