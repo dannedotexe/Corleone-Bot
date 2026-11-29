@@ -164,6 +164,20 @@ export function createDashboardApi({ db, client, config, settings = null, series
       const push = createPushService(db), endpoint = url.searchParams.get("endpoint");
       return { publicKey: vapidKeys(db, guildId).publicKey, types: PUSH_TYPES, device: endpoint ? push.forEndpoint(member.id, endpoint) : null };
     }],
+    // Wer sitzt gerade in welchem Sprach-Channel – nur Channels, die die Person in Discord selbst sehen darf.
+    [/^\/api\/voice$/, async member => {
+      const g = await guild().catch(() => null);
+      const me = g ? await g.members.fetch(member.id).catch(() => null) : null;
+      if (!g || !me) return { channels: [] };
+      const channels = [...g.channels.cache.values()]
+        .filter(c => c?.isVoiceBased?.() && c.members?.size && c.permissionsFor(me)?.has(PermissionFlagsBits.ViewChannel))
+        .sort((a, b) => (a.parent?.rawPosition ?? -1) - (b.parent?.rawPosition ?? -1) || a.rawPosition - b.rawPosition)
+        .map(c => ({ id: c.id, name: c.name, parent: c.parent?.name ?? null, members: [...c.members.values()].filter(m => !m.user?.bot).map(m => ({
+          id: m.id, name: m.displayName, avatar: m.displayAvatarURL?.({ size: 64, extension: "png" }) ?? null,
+          muted: Boolean(m.voice?.selfMute || m.voice?.serverMute), deaf: Boolean(m.voice?.selfDeaf || m.voice?.serverDeaf), streaming: Boolean(m.voice?.streaming) })) }))
+        .filter(c => c.members.length);
+      return { channels, total: channels.reduce((n, c) => n + c.members.length, 0) };
+    }],
     [/^\/api\/my$/, async member => {
       const userId = member.id, day = today();
       const hasAccount = Boolean(db.prepare("SELECT 1 FROM accounts WHERE guild_id=? AND user_id=?").get(guildId, userId));

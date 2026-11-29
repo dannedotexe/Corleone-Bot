@@ -94,7 +94,16 @@ function renderMyBoard() {
 }
 $("my-board-period").addEventListener("change", renderMyBoard);
 
-loaders.mine = async () => { await loadMine(); renderApp().catch(() => {}); };
+// Sprachchat live: wer sitzt wo (nur Channels, die man selbst sehen darf). Aktualisiert sich alle 20 Sekunden.
+async function loadVoice() {
+  const box = $("voice-list"); if (!box) return;
+  const data = await api("/api/voice").catch(() => null);
+  if (!data) { box.innerHTML = empty("Sprachchat gerade nicht abrufbar."); return; }
+  $("voice-title").textContent = data.total ? `🎙️ Gerade im Sprachchat (${data.total})` : "🎙️ Gerade im Sprachchat";
+  box.innerHTML = data.channels.map(c => `<div class="voice-channel"><div class="voice-head">🔊 ${escapeHtml(c.name)}${c.parent ? ` <small class="muted">${escapeHtml(c.parent)}</small>` : ""}</div>${c.members.map(m => `<div class="voice-member">${m.avatar ? `<img src="${escapeHtml(m.avatar)}" alt="" referrerpolicy="no-referrer">` : '<span class="voice-dot"></span>'}<span>${escapeHtml(m.name)}</span><span class="voice-icons">${m.streaming ? "🔴 LIVE " : ""}${m.deaf ? "🔇" : m.muted ? "🎙️✕" : ""}</span></div>`).join("")}</div>`).join("") || empty("Gerade ist niemand im Sprachchat.");
+}
+let voiceTimer = null;
+loaders.mine = async () => { await loadMine(); renderApp().catch(() => {}); loadVoice().catch(() => {}); clearInterval(voiceTimer); voiceTimer = setInterval(() => { if (state.tab === "mine" && document.visibilityState === "visible") loadVoice().catch(() => {}); }, 20_000); };
 loaders.mypayouts = loaders.myevents = loaders.mytasks = loaders.myabsence = loadMine;
 Object.assign(actions, {
   "my-short": () => {
