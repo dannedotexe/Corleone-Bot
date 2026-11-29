@@ -24,6 +24,7 @@ import { trackRankChange } from "./src/rank-tracking.js";
 import { syncCorleoneEmojis } from "./src/emojis.js";
 import { guardBotOnlyRoles } from "./src/role-guard.js";
 import { guardRankChanges } from "./src/rank-guard.js";
+import { dropFriendRoleForFamily } from "./src/friend-access.js";
 import { checkJoin, handleBlacklistCheck } from "./src/blacklist.js";
 
 let config;
@@ -115,6 +116,11 @@ client.on(Events.GuildMemberUpdate,(_old,member)=>{
 client.on(Events.GuildMemberUpdate,(oldMember,member)=>{
   if(config.DISCORD_GUILD_ID&&member.guild.id!==config.DISCORD_GUILD_ID)return;
   void guardBotOnlyRoles({db,client,config,oldMember,member}).then(r=>{if(r.length)console.log(`Von Hand vergebene Bot-Rolle entfernt: ${member.displayName??member.id}`);}).catch(error=>console.warn("Rollenschutz:",error.message));
+});
+// Familienrolle erhalten: Freund-Rolle automatisch entfernen.
+client.on(Events.GuildMemberUpdate,(_old,member)=>{
+  if(config.DISCORD_GUILD_ID&&member.guild.id!==config.DISCORD_GUILD_ID)return;
+  void dropFriendRoleForFamily({config,member}).then(r=>{if(r.length)console.log(`Freund-Rolle entfernt (Familie): ${member.displayName??member.id}`);}).catch(error=>console.warn("Freund-Rolle nicht entfernt:",error.message));
 });
 // Ränge über das Discord-Menü: Grenzen je Rang prüfen (Rang 6 bis 3 usw.), Verstöße sofort zurücknehmen.
 client.on(Events.GuildMemberUpdate,(oldMember,member)=>{

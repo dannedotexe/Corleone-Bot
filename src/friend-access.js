@@ -36,3 +36,18 @@ export async function mirrorFamilyAccess({ guild, familyRoleId, friendRoleId, ex
   }
   return result;
 }
+
+/** Rolle „| Freund“ (oder „Freunde“) am Namen erkennen – dieselbe Regel wie bei /einstellungen freunde. */
+export const isFriendRoleName = name => /^[\s|]*freund(e)?$/i.test(String(name ?? ""));
+
+/**
+ * Wer die Familienrolle (ROLE_MEMBERS, z. B. „| Corleone“) hat, braucht die Freund-Rolle nicht mehr: sie wird entfernt.
+ * Gibt die entfernten Rollen zurück (leer = nichts zu tun).
+ */
+export async function dropFriendRoleForFamily({ config, member }) {
+  if (member.user?.bot || !member.roles?.cache) return [];
+  if (!(config.ROLE_MEMBERS ?? []).some(id => member.roles.cache.has(id))) return [];
+  const friends = [...member.roles.cache.values()].filter(r => !r.managed && isFriendRoleName(r.name));
+  for (const role of friends) await member.roles.remove(role, "Familienrolle erhalten – Freund-Rolle nicht mehr nötig");
+  return friends;
+}

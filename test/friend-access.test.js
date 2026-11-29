@@ -37,3 +37,16 @@ test("Freund-Rolle: Event-/Aufgaben-Bereiche bleiben zu, alte Freund-Rechte dort
   assert.deepEqual(removed, ["EVENTS"]);
   assert.deepEqual([r.updated, r.excluded], [1, 3]);
 });
+
+test("Familienrolle erhalten: Freund-Rolle wird entfernt, ohne Familie bleibt sie", async () => {
+  const { dropFriendRoleForFamily } = await import("../src/friend-access.js");
+  const FAM = "20000000000000001", removed = [];
+  const role = (id, name) => [id, { id, name, managed: false }];
+  const member = ids => ({ user: { bot: false }, roles: { cache: new Map(ids), remove: async r => { removed.push(r.name); } } });
+  const config = { ROLE_MEMBERS: [FAM] };
+  assert.deepEqual(await dropFriendRoleForFamily({ config, member: member([role("f", "| Freund")]) }), []);
+  assert.deepEqual(removed, []);
+  const r = await dropFriendRoleForFamily({ config, member: member([role(FAM, "| Corleone"), role("f", "| Freund"), role("x", "Freundeskreis")]) });
+  assert.equal(r.length, 1);
+  assert.deepEqual(removed, ["| Freund"]);
+});
