@@ -7,7 +7,7 @@ import { PermissionsBitField } from "discord.js";
  * exclude: Wortteile; Channels/Kategorien, deren Name (oder Kategorie-Name) einen davon enthält, bleiben für Freunde zu
  * (z. B. Events, Aufgaben, Auszahlungen) – dort gesetzte Freund-Rechte werden entfernt.
  */
-export const FRIEND_EXCLUDE_DEFAULT = ["event", "aufgabe", "log", "auszahlung", "konto", "sanktion", "abmeld", "bewerb", "rang", "staff", "leitung"];
+export const FRIEND_EXCLUDE_DEFAULT = ["event", "aufgabe", "log", "auszahlung", "konto", "sanktion", "abmeld", "rang", "staff", "leitung"];
 const plain = name => String(name ?? "").toLowerCase().replace(/[^a-z0-9äöüß-]+/g, " ").trim();
 export async function mirrorFamilyAccess({ guild, familyRoleId, friendRoleId, exclude = FRIEND_EXCLUDE_DEFAULT, reason = "Freund-Rolle: gleiche Channel-Rechte wie die Familie" }) {
   if (!familyRoleId || !friendRoleId) throw new Error("Familien- und Freund-Rolle werden gebraucht.");
