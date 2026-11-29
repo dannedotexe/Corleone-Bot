@@ -4,17 +4,18 @@
 (() => {
   // Früher gespeicherte Werte (alte Schlüssel/Namen) werden weiter erkannt.
   const read = key => { try { return localStorage.getItem(`corleone-${key}`); } catch { return null; } };
-  // Ohne Auswahl gilt der iOS-Stil (Wunsch der Leitung); „corleone“ und „classic“ nur, wenn auf dem Gerät gewählt.
-  const designOf = value => (value === "classic" ? "classic" : value === "corleone" ? "corleone" : "ios");
+  // Ohne Auswahl gilt der iOS-Stil (Wunsch der Leitung); „corleone“ nur, wenn auf dem Gerät gewählt.
+  // „Klassisch“ gibt es nicht mehr (passte nicht zu Schwarz/Weiß) – fällt auf den Standard zurück.
+  const designOf = value => (value === "corleone" ? "corleone" : "ios");
   const root = document.documentElement, media = window.matchMedia?.("(prefers-color-scheme: light)");
   const apply = () => {
     const design = designOf(read("design"));
     const mode = read("mode") || "dark"; // Standard: Dunkel (Wunsch der Leitung); „Automatisch“ und „Hell“ wählbar
     // Das klassische Design kennt nur Dunkel.
-    const light = design !== "classic" && (mode === "light" || (mode === "auto" && media?.matches));
+    const light = (mode === "light" || (mode === "auto" && media?.matches));
     root.dataset.design = design; root.dataset.theme = light ? "light" : "dark"; root.dataset.mode = mode;
     const link = document.getElementById("theme-css");
-    const href = design === "classic" ? "/assets/classic.css" : "/assets/style.css";
+    const href = "/assets/style.css";
     if (link && link.getAttribute("href") !== href) link.setAttribute("href", href);
     const layer = document.getElementById("design-css");
     if (layer) { if (design === "corleone") { if (layer.getAttribute("href") !== "/assets/corleone.css") layer.setAttribute("href", "/assets/corleone.css"); layer.disabled = false; } else layer.disabled = true; }

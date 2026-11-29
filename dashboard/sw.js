@@ -1,7 +1,7 @@
 /* Corleone – Service Worker: schneller Start (App-Gerüst im Speicher) und Push-Benachrichtigungen.
    __VERSION__ ersetzt der Server; mit jedem Update entsteht ein neuer Speicher, der alte wird gelöscht. */
 const CACHE = "corleone-__VERSION__";
-const SHELL = ["/", "/assets/app.js", "/assets/theme.js", "/assets/style.css", "/assets/classic.css", "/assets/corleone.css", "/assets/ui.js",
+const SHELL = ["/", "/assets/app.js", "/assets/theme.js", "/assets/style.css", "/assets/corleone.css", "/assets/ui.js",
   "/assets/admin.js", "/assets/people.js", "/assets/announce.js", "/assets/polls.js", "/assets/mine.js", "/assets/tasks.js", "/assets/calendar.js",
   "/assets/eventlogs.js", "/assets/suggestions.js", "/assets/icons/icon-192.png"];
 

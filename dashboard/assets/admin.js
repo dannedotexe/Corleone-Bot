@@ -258,7 +258,7 @@ function renderBlueprintPreview(p) {
     ${confirmRow("import-blueprint-confirm", p.confirmWord, "import-blueprint-run", "Aufbau starten")}`;
 }
 function renderBlueprintJob(job) {
-  if (!job) return;
+  if (!job) { $("import-blueprint-result").innerHTML = '<p class="muted">Gerade läuft kein Aufbau.</p>'; return; }
   const pct = job.total ? Math.round(job.done / job.total * 100) : 0;
   const state = job.status === "running" ? "⏳" : job.status === "done" ? "✅" : "❌";
   $("import-blueprint-result").innerHTML = `<p><b>${state} ${escapeHtml(job.step)}</b></p>

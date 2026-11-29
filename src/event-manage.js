@@ -7,13 +7,13 @@ import { createEventService } from "./services/events.js";
 import { pingSignup, removeSignupPing } from "./event-signup-pings.js";
 
 /**
- * Teilnehmer verwalten (ab Turf Leader): Angemeldete oder Wartende rausnehmen, Mitglieder eintragen.
+ * Teilnehmer verwalten (ab Rang 7): Angemeldete oder Wartende rausnehmen, Mitglieder eintragen.
  * Discord: Knopf „👥 Verwalten“ an der Event-Karte → nur für dich sichtbares Menü. Website: im Anwesenheits-Dialog.
  */
 const unix = iso => Math.floor(new Date(iso).getTime() / 1000);
 const rankNumber = name => { const m = /^[\s|]*(\d{1,2})\s*-/.exec(name ?? ""); return m ? Number(m[1]) : null; };
 
-/** Darf verwalten: Bot-Owner, Event-Team/Leitung oder eine Rang-Rolle ab EVENT_MANAGE_MIN_RANK (Standard 7 = Turf Leader). */
+/** Darf verwalten: Bot-Owner, Event-Team/Leitung oder eine Rang-Rolle ab EVENT_MANAGE_MIN_RANK (Standard 7 = Rang 7). */
 export function canManageSignups(config, { userId, roleIds, roleName = () => null }) {
   if ((config.BOT_OWNER_IDS ?? []).includes(userId)) return true;
   const roles = [...roleIds];

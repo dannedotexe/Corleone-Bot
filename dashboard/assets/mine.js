@@ -4,6 +4,8 @@ const myParticipation = { signed_up: "Angemeldet", present: "Anwesend", absent: 
 const myRankKinds = { promotion: "⬆️ Beförderung", demotion: "⬇️ Degradierung", change: "↔️ Rangwechsel" };
 const myWarnStates = { active: "Aktiv", expired: "Abgelaufen", revoked: "Zurückgenommen" };
 
+// „| 10 - El Patron“ → „10 · El Patron“
+const cleanRank = label => (label ? String(label).replace(/^[\s|]+/, "").replace(/^(\d{1,2})\s*-\s*/, "$1 · ") : null);
 async function loadMine() {
   const d = await api("/api/my");
   state.cache.mine = d;
@@ -15,7 +17,7 @@ async function loadMine() {
     ...(a.minimum ? [myStat("Auszahlung ab", a.gross >= a.minimum ? `${money(a.minimum)} <small class="ok">✓ erreicht</small>` : `${money(a.minimum)} <small>noch ${money(a.minimum - a.gross)}</small>`, "⌁")] : []),
     myStat("Verdient · 7 Tage", money(d.todo.earned.week), "$"),
     myStat("Verdient · 30 Tage", money(d.todo.earned.month), "$"),
-    myStat("Rang", escapeHtml(d.rank.current ?? "—"), "★"),
+    myStat("Rang", escapeHtml(cleanRank(d.rank.current) ?? "—"), "★"),
   ].join("");
   $("my-event-stats").innerHTML = [
     myStat("Event-Teilnahmen", escapeHtml(e.stats.participations), "#"),
@@ -38,7 +40,7 @@ async function loadMine() {
     ...e.upcoming.map(ev => myRow(`${escapeHtml(ev.name)} · ${ev.status ? myParticipation[ev.status] ?? ev.status : "nicht angemeldet"}`, `${date(ev.starts_at)}${ev.location ? ` · ${escapeHtml(ev.location)}` : ""} · Anmeldung über Discord`)),
     ...e.past.map(ev => myRow(`${escapeHtml(ev.name)} · ${ev.event_status === "cancelled" ? "abgesagt" : myParticipation[ev.status] ?? ev.status}${ev.outcome === "win" ? " · 🏆 Win" : ev.outcome === "lose" ? " · ❌ Lose" : ""}`, `${date(ev.starts_at)}${ev.won_cents ? ` · +${money(ev.won_cents)} verdient` : " · vergangen"}`)),
   ].join("") || empty("Keine Events.");
-  $("my-ranks").innerHTML = d.rank.history.map(r => myRow(`${myRankKinds[r.kind] ?? r.kind}: ${escapeHtml(r.from ?? "—")} → ${escapeHtml(r.to ?? "—")}`, date(r.created_at))).join("") || empty("Noch keine Rangänderung erfasst.");
+  $("my-ranks").innerHTML = d.rank.history.map(r => myRow(`${myRankKinds[r.kind] ?? r.kind}: ${escapeHtml(cleanRank(r.from) ?? "—")} → ${escapeHtml(cleanRank(r.to) ?? "—")}`, date(r.created_at))).join("") || empty("Noch keine Rangänderung erfasst.");
   $("my-absences").innerHTML = d.absences.list.map(x => myRow(`${myDay(x.starts_on)} – ${myDay(x.ends_on)}${x.ended_at ? " · beendet" : d.absences.open?.id === x.id ? " · läuft" : ""}`, escapeHtml(x.reason))).join("") || empty("Keine Abmeldungen.");
   renderMyBoard();
   window.loadCalendar?.("my").catch(() => {});
@@ -58,7 +60,7 @@ function renderMyTodo(d) {
   $("my-todo").innerHTML = [
     ...t.missingLogs.map(ev => myRow(`⚠️ Event-Log fehlt: <b>${escapeHtml(ev.name)}</b>`, `${date(ev.starts_at)} · Bild vom Event in dein Event-Logbuch posten${link}`)),
     ...(pending ? [myRow(`⏳ ${nLogs(pending)} ${pending === 1 ? "wartet" : "warten"} auf Prüfung`, "Das Team schaut sie sich an – du bekommst Bescheid.")] : []),
-    ...(a.hasAccount && a.gross > 0 && (!a.minimum || a.gross >= a.minimum) ? [myRow(`💸 Auszahlung möglich: ${money(a.net)} netto`, "Melde dich bei der Leitung oder Finanzen.")] : []),
+    ...(a.hasAccount && a.gross > 0 && (!a.minimum || a.gross >= a.minimum) ? [myRow(`💸 Auszahlung möglich: ${money(a.net)} netto`, "Melde dich bei der Leitung oder bei den Finanzen.")] : []),
     ...(d.absences.open ? [myRow(`🚫 Du bist abgemeldet bis ${myDay(d.absences.open.ends_on)}`, "Früher zurück? Unter „Abmeldung“ beenden.")] : []),
     ...signed.map(ev => myRow(`📅 Angemeldet: <b>${escapeHtml(ev.name)}</b>`, `${date(ev.starts_at)}${ev.location ? ` · ${escapeHtml(ev.location)}` : ""}`)),
   ].join("") || empty("Alles erledigt 👍 Gerade steht nichts an.");

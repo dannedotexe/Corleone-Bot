@@ -1,6 +1,7 @@
+import { BRAND_COLOR } from "./presentation.js";
 import { EmbedBuilder } from "discord.js";
 
-const GOLD = 0xd4af37;
+const GOLD = BRAND_COLOR; // Familienfarbe (früher Gold)
 const unix = iso => Math.floor(new Date(iso).getTime() / 1000);
 
 /** Preis lesbar machen: reine Beträge („100000“, „100k“, „$1.500.000“) werden zu „$100.000“, Text bleibt Text. */

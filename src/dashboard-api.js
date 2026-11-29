@@ -817,7 +817,7 @@ export function createDashboardApi({ db, client, config, settings = null, series
       if (result.error) throw new HttpError(404, result.error);
       return { message: result.discord ? "Event-Log gelöscht – auch das Bild in Discord." : "Event-Log von der Website entfernt. Das Bild in Discord konnte nicht gelöscht werden (Bot braucht „Nachrichten verwalten“ im Forum)." };
     }],
-    // Teilnehmer rausnehmen (ab Turf Leader bzw. Event-Team/Leitung); Nachrücker rückt nach.
+    // Teilnehmer rausnehmen (ab Rang 7 bzw. Event-Team/Leitung); Nachrücker rückt nach.
     [/^\/api\/events\/([\w-]+)\/remove$/, async (member, body, [, id]) => {
       const g = await guild();
       if (!member.owner && !canManageSignups(config, { userId: member.id, roleIds: member.roles, roleName: rid => g?.roles?.cache?.get?.(rid)?.name })) throw new HttpError(403, "Teilnehmer rausnehmen dürfen nur höhere Ränge (bzw. Event-Team/Leitung).");

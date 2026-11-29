@@ -41,6 +41,19 @@ const labels = {
   "moderation.timeout_failed": "Timeout fehlgeschlagen", "moderation.kick_failed": "Kick fehlgeschlagen", "moderation.ban_failed": "Bann fehlgeschlagen", "moderation.unban_failed": "Entbannen fehlgeschlagen", "moderation.untimeout_failed": "Timeout-Aufhebung fehlgeschlagen",
   "automod.action": "AutoMod-Maßnahme", "event.proof": "Event-Log zugeordnet", "event.proof_deleted": "Event-Log gelöscht", "admin.override": "Bot-Owner-Override", "system.one_time_task": "Einmalige Umstellung", "admin.data_reset": "Testdaten zurückgesetzt", "admin.export": "Daten exportiert", "sanction.bulk": "Sammelsanktion", "finance.bulk_payout": "Sammelauszahlung", "finance.bulk_credit": "Sammelbuchung", "announcement.created": "Ankündigung gesendet", "announcement.scheduled": "Ankündigung geplant", "announcement.cancelled": "Ankündigung abgebrochen", "event.min_not_reached": "Zu wenige Anmeldungen", "event.noshow_limit": "No-Show-Grenze erreicht", "poll.created": "Abstimmung gestartet", "poll.closed": "Abstimmung beendet", "poll.cancelled": "Abstimmung abgebrochen", "poll.reminded": "An Abstimmung erinnert", "ticket.member_added": "Zum Ticket hinzugefügt", "ticket.member_removed": "Aus Ticket entfernt", "ticket.renamed": "Ticket umbenannt", "ticket.unclaimed": "Ticket freigegeben", "rank.promotion": "Beförderung", "rank.demotion": "Degradierung", "rank.change": "Rangänderung", "config.changed": "Einstellung geändert", "config.panel_published": "Dashboard-Panel veröffentlicht", "config.automod_synced": "AutoMod synchronisiert",
 };
+// Weitere Aktionen (neuere Funktionen) lesbar im Protokoll.
+Object.assign(labels, {
+  "blacklist.added": "Auf die Blacklist gesetzt", "blacklist.removed": "Von der Blacklist entfernt", "blacklist.enforced": "Blacklist: entfernt", "blacklist.enforce_failed": "Blacklist: Entfernen fehlgeschlagen",
+  "member.verified": "Verifiziert", "member.verification_updated": "Verifizierung geändert", "member.verification_reset": "Verifizierung zurückgesetzt", "member.verification_failed": "Verifizierung fehlgeschlagen", "member.bot_only_role_removed": "Bot-Rolle entfernt",
+  "admin.import": "Import", "admin.export": "Export", "admin.roles_snapshot": "Rollen gesichert", "admin.roles_restored": "Rollen wiederhergestellt",
+  "event.series_created": "Aktivität angelegt", "event.series_updated": "Aktivität geändert", "event.series_deleted": "Aktivität gelöscht", "event.series_toggled": "Aktivität an/aus",
+  "event.participant_added": "Teilnehmer eingetragen", "event.participant_removed": "Teilnehmer entfernt", "event.not_played": "Event nicht gespielt",
+  "rank.assigned": "Rang vergeben", "rank.change_reverted": "Rang-Änderung zurückgenommen", "ranks.renamed": "Ränge umbenannt", "config.rank_rights": "Rang-Rechte gesetzt",
+  "suggestion.created": "Vorschlag eingereicht", "suggestion.status": "Vorschlag-Status geändert", "suggestion.deleted": "Vorschlag gelöscht",
+  "info_card.created": "Info-Karte gepostet", "info_card.updated": "Info-Karte geändert", "info_card.deleted": "Info-Karte gelöscht",
+  "absence.short": "Kurz weg", "task.preapproved": "Aufgaben-Log vorab bestätigt", "panels.sent": "Panels gesendet", "roles.friend_access": "Freund-Rolle eingerichtet",
+  "logbook.bulk": "Logbücher angelegt", "logbook.template_synced": "Logbuch-Vorlage übernommen", "config.changed": "Einstellung geändert",
+});
 const statusLabels = { open: "Offen", review: "In Prüfung", accepted: "Angenommen", rejected: "Abgelehnt", withdrawn: "Zurückgezogen", partial: "Teilweise verrechnet", paid: "Beglichen", void: "Aufgehoben", scheduled: "Geplant", ended: "Beendet", cancelled: "Abgesagt", active: "Aktiv", closed: "Geschlossen", signed_up: "Angemeldet", present: "Anwesend", absent: "Abwesend" };
 const answerLabels = { name: "Ingame-Name", alter: "Alter", erfahrung: "Grand-RP-Erfahrung", motivation: "Motivation", aktivitaet: "Aktivität", aktueller_rang: "Aktueller Rang", ziel_rang: "Beantragter Rang", begruendung: "Begründung" };
 const txLabels = { credit: "Gutschrift", payout: "Auszahlung", correction_credit: "Korrektur (+)", correction_debit: "Korrektur (−)", sanction_refund: "Sanktions-Erstattung" };
@@ -506,7 +519,10 @@ async function loadStats() {
 }
 
 // ------------------------------------------------------------------ Protokoll
-const detailText = details => Object.entries(details).filter(([k]) => !["applicantId", "winnerIds"].includes(k)).map(([k, v]) => /cents$/i.test(k) ? `${k.replace(/Cents$/i, "")}: ${money(v)}` : `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ").slice(0, 300);
+// Protokoll-Details lesbar: deutsche Namen, leere Werte weg, Beträge als Geld.
+const DETAIL_NAMES = { type: "Art", quantity: "Menge", reward: "Belohnung", reason: "Grund", name: "Name", amount: "Betrag", gross: "Brutto", net: "Netto", deduction: "Abzug", note: "Notiz", setting: "Einstellung", value: "Wert", previous: "vorher", from: "von", to: "zu", action: "Aktion", via: "über", ingameId: "Ingame-ID", userId: "Discord-ID", channelId: "Channel", roleId: "Rolle", status: "Status", kind: "Art", source: "Quelle", schedule: "Zeitplan", caseRef: "Fall", count: "Anzahl", created: "neu", updated: "aktualisiert", failed: "fehlgeschlagen", skipped: "übersprungen", applied: "übernommen", missing: "fehlt", renamed: "umbenannt", title: "Titel", event: "Event", results: "Ergebnis", limit: "Grenze", actorRank: "Rang", added: "dazu", removed: "entfernt", family: "Familie" };
+const detailText = details => Object.entries(details).filter(([k, v]) => !["applicantId", "winnerIds", "duplicateOf", "errors"].includes(k) && v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && !v.length))
+  .map(([k, v]) => /cents$/i.test(k) || k === "reward" ? `${DETAIL_NAMES[k.replace(/Cents$/i, "")] ?? (k.replace(/Cents$/i, "") || "Betrag")}: ${money(Number(v))}` : `${DETAIL_NAMES[k] ?? k}: ${typeof v === "boolean" ? (v ? "ja" : "nein") : typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ").slice(0, 300);
 async function loadAudit() {
   const data = await api(`/api/audit?action=${encodeURIComponent($("audit-filter").value)}`);
   $("audit-list").innerHTML = data.entries.map(e => row(`${labels[e.action] ?? e.action} · ${state.names[e.actor_id] ?? (e.actor_id?.length > 15 ? "Bot/Staff" : e.actor_id)}${e.details.applicantId || state.names[e.target_id] ? ` → ${state.names[e.details.applicantId ?? e.target_id] ?? ""}` : ""}`, `${date(e.created_at)} · ${detailText(e.details)}`)).join("") || empty("Keine Einträge.");
@@ -545,7 +561,7 @@ const actions = {
     openForm({ eyebrow: "DARSTELLUNG", title: "Darstellung", intro: "<p>Gilt nur auf diesem Gerät. Standard ist der iOS-Stil; „Klassisch“ ist das allererste Design.</p>",
       fields: [
         { name: "mode", label: "Erscheinungsbild", type: "select", value: now.mode, options: [["dark", "Dunkel (Standard)"], ["light", "Hell"], ["auto", "Automatisch (wie das Gerät)"]] },
-        { name: "design", label: "Design", type: "select", value: now.design, options: [["ios", "iOS-Stil (Standard)"], ["corleone", "Corleone (Schwarz / Rot)"], ["classic", "Klassisch (erstes Design)"]] },
+        { name: "design", label: "Design", type: "select", value: now.design, options: [["ios", "iOS-Stil (Standard)"], ["corleone", "Corleone (Schwarz / Weiß)"]] },
       ],
       submit: "Übernehmen", onSubmit: v => { window.corleoneAppearance?.set(v); return { message: "Darstellung gespeichert." }; } });
   },
@@ -673,7 +689,7 @@ async function start() {
     const parts = newer ? [null, newer[2], newer[1]] : older;
     const displayName = parts ? parts[2] : fullName;
     $("staff-name").textContent = displayName; $("staff-name").title = fullName;
-    $("staff-avatar").textContent = (displayName.match(/\p{L}/u)?.[0] ?? displayName.charAt(0) ?? "G").toUpperCase();
+    $("staff-avatar").textContent = (displayName.match(/\p{L}/u)?.[0] ?? displayName.charAt(0) ?? "C").toUpperCase();
     if (state.me.member.avatar) {
       const img = new Image(); img.alt = ""; img.referrerPolicy = "no-referrer";
       img.onload = () => { $("staff-avatar").textContent = ""; $("staff-avatar").appendChild(img); $("staff-avatar").classList.add("has-image"); };
