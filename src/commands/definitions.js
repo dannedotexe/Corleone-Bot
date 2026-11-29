@@ -1,7 +1,20 @@
 import { BAN_DELETE_CHOICES, TIMEOUT_CHOICES } from "../member-moderation.js";
-import { ChannelType, SlashCommandBuilder } from "discord.js";
+import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
 import { PERIODS } from "../services/stats.js";
 import { VIEWS } from "../staff-panel.js";
+
+/**
+ * Sichtbarkeit im /-Menü: Staff- und Leitungsbefehle sehen normale Mitglieder und Freunde nicht.
+ * Das ist nur Discord-Anzeige – die echten Rechte prüft der Bot weiterhin bei jedem Befehl selbst.
+ * Feinjustieren pro Rolle: Server-Einstellungen → Integrationen → Corleone Bot.
+ */
+export const ADMIN_ONLY_COMMANDS = ["einstellungen", "automod", "dashboard"];
+export const STAFF_ONLY_COMMANDS = ["sanktion", "add", "ticketadd", "ticketremove", "remove", "giveaway", "aktivitaeten", "warn", "warnings", "unwarn", "verifizieren", "staatliche", "timeout", "untimeout", "kick", "ban", "unban", "umfrage", "logbuch", "ping", "rang", "bewerbung-panel", "statistik"];
+const withVisibility = json => {
+  if (ADMIN_ONLY_COMMANDS.includes(json.name)) return { ...json, default_member_permissions: String(PermissionFlagsBits.Administrator) };
+  if (STAFF_ONLY_COMMANDS.includes(json.name)) return { ...json, default_member_permissions: String(PermissionFlagsBits.ManageRoles) };
+  return json;
+};
 
 export function buildCommands() {
   const money = new SlashCommandBuilder().setName("konto").setDescription("Corleone-Familienkonto")
@@ -149,5 +162,5 @@ export function buildCommands() {
     new SlashCommandBuilder().setName("bewerbung-panel").setDescription("Bewerbungs-Panel senden (Reviewer)"),
     new SlashCommandBuilder().setName("statistik").setDescription("Familienstatistik anzeigen (Staff)").addIntegerOption(o=>o.setName("zeitraum").setDescription("Zeitraum").addChoices(...Object.entries(PERIODS).map(([days,label])=>({name:label,value:Number(days)})))),
   ];
-  return [verify,log,myTasks,logbook,kills,money,sanction,warn,warnings,unwarn,poll,timeout,untimeout,kick,ban,unban,control,absence,leaderboard,ticket,ticketAdd,ticketRemove,ticketAdd2,ticketRemove2,event,apps,giveaway,dashboard,settings,automod,activities,...misc].map(c=>c.toJSON());
+  return [verify,log,myTasks,logbook,kills,money,sanction,warn,warnings,unwarn,poll,timeout,untimeout,kick,ban,unban,control,absence,leaderboard,ticket,ticketAdd,ticketRemove,ticketAdd2,ticketRemove2,event,apps,giveaway,dashboard,settings,automod,activities,...misc].map(c=>withVisibility(c.toJSON()));
 }

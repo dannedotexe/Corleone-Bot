@@ -128,3 +128,13 @@ test("Tickets: /add und /remove, umbenennen, freigeben – nur Staff, nur offene
   assert.equal(db.prepare("SELECT claimed_by FROM tickets WHERE id='t1'").get().claimed_by, null);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action LIKE 'ticket.member_%'").get().n, 2);
 });
+
+test("Staff- und Leitungsbefehle sind im /-Menü für normale Mitglieder ausgeblendet", async () => {
+  const { buildCommands, ADMIN_ONLY_COMMANDS, STAFF_ONLY_COMMANDS } = await import("../src/commands/definitions.js");
+  const { PermissionFlagsBits } = await import("discord.js");
+  const by = Object.fromEntries(buildCommands().map(c => [c.name, c]));
+  for (const name of [...ADMIN_ONLY_COMMANDS, ...STAFF_ONLY_COMMANDS]) assert.ok(by[name], `Befehl ${name} existiert`);
+  assert.equal(by.einstellungen.default_member_permissions, String(PermissionFlagsBits.Administrator));
+  assert.equal(by.kick.default_member_permissions, String(PermissionFlagsBits.ManageRoles));
+  for (const name of ["konto", "abwesend", "log", "aufgaben", "help", "ticket", "antrag"]) assert.ok(!by[name].default_member_permissions, `${name} bleibt für alle sichtbar`);
+});
