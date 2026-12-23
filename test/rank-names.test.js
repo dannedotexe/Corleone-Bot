@@ -29,3 +29,14 @@ test("Rang-Namen: Rang-Rollen-Einstellung wird gefüllt (höchster zuerst)", asy
   await applyRankNames({ guild, config: { RANK_NAMES: ["10=El Patron", "9=Jefe"], RANK_ROLES_JSON: [] }, settings, actorId: "u" });
   assert.deepEqual(saved, ["RANK_ROLES_JSON", [{ label: "10 - El Patron", roleId: "20000000000000010" }, { label: "9 - Jefe", roleId: "20000000000000009" }]]);
 });
+
+test("Rang-Namen: Ränge ohne neuen Namen (z. B. 9 und 10) bleiben in der Einstellung, richtig sortiert", async () => {
+  const G = "10000000000000001";
+  const r = (id, name, position) => ({ id, name, position, managed: false, setName: async () => {}, setPosition: async () => {} });
+  const roles = new Map([[G, { id: G, name: "@everyone" }], ["20000000000000010", r("20000000000000010", "| 10 - El Patron", 10)], ["20000000000000008", r("20000000000000008", "| 8 - Alt", 8)], ["20000000000000001", r("20000000000000001", "| 1 - Alt", 1)]]);
+  const guild = { id: G, roles: { fetch: async () => roles, create: async () => { throw new Error("nein"); } } };
+  let saved = null;
+  const settings = { update: ({ key, value }) => { saved = [key, value]; } };
+  await applyRankNames({ guild, config: { RANK_NAMES: ["8=Management", "1=Rekrut"], RANK_ROLES_JSON: [] }, settings, actorId: "u" });
+  assert.deepEqual(saved[1].map(x => x.label), ["10 - El Patron", "8 - Management", "1 - Rekrut"]);
+});

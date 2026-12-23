@@ -52,8 +52,9 @@ export async function applyRankNames({ guild, config, settings = null, actorId, 
   // Rang-Rollen-Einstellung (Rang im Dashboard, Rang-Historie, Familienzugehörigkeit) mit allen Rängen füllen:
   // höchster zuerst; andere, von Hand eingetragene Rollen bleiben dahinter erhalten.
   if (settings) {
-    const ranks = [...byNumber.entries()].filter(([n, list]) => names.has(n) && list.length === 1).sort((a, b) => b[0] - a[0])
-      .map(([n, [role]]) => ({ label: `${n} - ${names.get(n)}`, roleId: role.id }));
+    // Alle eindeutigen Rang-Rollen vom Server (auch ohne eingestellten Namen, z. B. Rang 9/10), höchster zuerst.
+    const ranks = [...byNumber.entries()].filter(([, list]) => list.length === 1).sort((a, b) => b[0] - a[0])
+      .map(([n, [role]]) => ({ label: `${n} - ${names.get(n) ?? RANK_ROLE.exec(role.name)?.[2]?.trim() ?? role.name}`, roleId: role.id }));
     const current = Array.isArray(config.RANK_ROLES_JSON) ? config.RANK_ROLES_JSON : [];
     const next = [...ranks, ...current.filter(r => !ranks.some(x => x.roleId === r.roleId))].slice(0, 25);
     if (ranks.length && JSON.stringify(next) !== JSON.stringify(current)) {
