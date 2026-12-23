@@ -1,5 +1,5 @@
 import { CONTROL_SQL, isControlEvent } from "./control-detect.js";
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, EmbedBuilder, MessageFlags, SeparatorBuilder, SeparatorSpacingSize, TextDisplayBuilder } from "discord.js";
 import { colorNumber, defaultsFor, panelTexts } from "./services/texts.js";
 import { describeSchedule } from "./services/event-series.js";
 import { numberedMentions } from "./presentation.js";
@@ -31,7 +31,57 @@ export const overlapsOf = (db, event, minutes) => !minutes ? [] : db.prepare("SE
   .all(event.guild_id, event.id, event.starts_at, minutes * 60);
 const seriesOf = (db, event) => (event.series_id ? db.prepare("SELECT * FROM event_series WHERE id=?").get(event.series_id) : null);
 
-export function eventCardPayload({ event, participants = [], texts = defaultsFor("events"), state = event.status, series = null, botId = null, waitlist = [], overlaps = [], exclusive = false }) {
+/** Kartenstil wie bei Zenin: „v2“ = Discord-Komponenten (Status-Kasten, feste Plätze 01–N), „embed“ = alte Karte. Onyx: v2. */
+export const eventCardStyle = () => (process.env.EVENT_CARD_STYLE || "v2").toLowerCase();
+
+export function eventCardPayload(options) {
+  return (options.style ?? eventCardStyle()) === "v2" ? eventCardV2(options) : eventCardEmbed(options);
+}
+
+const STATUS_V2 = { scheduled: "🟢 **Anmeldung offen**", running: "🔴 **Läuft – Anmeldung geschlossen**", ended: "🏁 **Beendet**", cancelled: "❌ **Abgesagt**" };
+/** Karte im Komponenten-Stil: Kopf, Status-Kasten, nummerierte Plätze, Knöpfe in der Karte. */
+function eventCardV2({ event, participants = [], texts = defaultsFor("events"), state = event.status, series = null, botId = null, waitlist = [], overlaps = [], exclusive = false }) {
+  const look = STATE[state], t = unix(event.starts_at);
+  const container = new ContainerBuilder().setAccentColor(look?.color ?? colorNumber(texts.color || "#f2f2f2"));
+  const text = content => container.addTextDisplayComponents(new TextDisplayBuilder().setContent(content.slice(0, 3800)));
+  const line = (large = false) => container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(large ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small));
+  text(`${texts.author ? `-# ${texts.author}\n` : ""}## ${look ? look.prefix : "⚔️ "}${event.name}\n-# Runde <t:${t}:f>`);
+  if (event.description && !event.description.startsWith("Wiederkehrende Familienaktivität")) text(event.description.slice(0, 1500));
+  const max = event.max_participants || 0, count = participants.length;
+  const status = [
+    STATUS_V2[state] ?? STATUS_V2.scheduled,
+    `👥 **${count}${max ? ` / ${max}` : ""}** angemeldet${event.min_participants ? ` · mind. ${event.min_participants}` : ""}`,
+    `🕒 Start <t:${t}:t> · <t:${t}:R>`,
+    event.location ? `📍 ${event.location.slice(0, 200)}` : "",
+    event.host_id && event.host_id !== botId && !event.series_id ? `👤 <@${event.host_id}>` : "",
+    event.equipment ? `🧰 ${event.equipment.slice(0, 300)}` : "",
+    event.notes && event.notes !== "Automatisch aus dem Aktivitätenplan erstellt." ? `ℹ️ ${event.notes.slice(0, 300)}` : "",
+  ].filter(Boolean);
+  line(); text(status.map(l => `> ${l}`).join("\n"));
+  // Plätze: bei Maximum feste Plätze 01–N (frei = —), sonst die Angemeldeten durchnummeriert.
+  const pad = n => String(n).padStart(2, "0");
+  const slots = max && max <= 30 ? Array.from({ length: Math.max(max, count) }, (_, i) => `\`${pad(i + 1)}\` ${participants[i] ? `<@${participants[i].user_id}>` : "—"}`)
+    : participants.slice(0, 40).map((p, i) => `\`${pad(i + 1)}\` <@${p.user_id}>`);
+  if (!max && count > 40) slots.push(`… +${count - 40} weitere`);
+  line(); text(`### ${texts.participantsLabel || "Teilnehmer"}\n${slots.join("\n") || texts.emptyParticipants || "—"}`);
+  if (waitlist.length && state === "scheduled") text(`### ⏳ Warteliste (${waitlist.length})\n${waitlist.slice(0, 15).map((id, i) => `\`${pad(i + 1)}\` <@${id}>`).join("\n")}`);
+  if (overlaps.length && !look) text(`> ⚠️ **Gleichzeitig:** ${overlaps.map(o => `**${o.name}** <t:${unix(o.starts_at)}:t>`).join(", ")}${exclusive ? "\n> Du kannst nur bei einem dabei sein – wer sich hier anmeldet, wird dort automatisch abgemeldet." : ""}`);
+  const footer = series ? `${texts.seriesFooter || "Wiederkehrende Aktivität"} · ${describeSchedule(series)}` : texts.footer;
+  if (footer) text(`-# ${footer}`);
+  if (!look) {
+    line(true);
+    container.addActionRowComponents(new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId(`event:join:${event.id}`).setLabel(texts.joinButton || "Anmelden").setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId(`event:leave:${event.id}`).setLabel(texts.leaveButton || "Abmelden").setStyle(ButtonStyle.Primary),
+      // Nur Event-Team/Leitung kann sie benutzen (Discord zeigt Buttons immer allen).
+      new ButtonBuilder().setCustomId(`evm:open:${event.id}`).setLabel("👥 Verwalten").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId(`att:open:${event.id}`).setLabel("🏁 Event beenden").setStyle(ButtonStyle.Danger),
+    ));
+  }
+  return { components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
+}
+
+function eventCardEmbed({ event, participants = [], texts = defaultsFor("events"), state = event.status, series = null, botId = null, waitlist = [], overlaps = [], exclusive = false }) {
   const look = STATE[state];
   const embed = new EmbedBuilder().setColor(look?.color ?? colorNumber(texts.color || "#f2f2f2"))
     .setTitle(`${look?.prefix ?? "📅 "}${event.name}`.slice(0, 256)).setTimestamp();
@@ -106,7 +156,13 @@ export async function publishEvent({ db, client, config, event, fallbackChannel 
   const pingRoles = config.EVENT_PING_ROLES ?? [];
   const announceSeparately = config.CHANNEL_EVENT_ANNOUNCEMENTS && config.CHANNEL_EVENT_ANNOUNCEMENTS !== signup.id;
   const card = eventCardPayload({ event, texts, series: seriesOf(db, event), botId: client.user?.id, overlaps: overlapsOf(db, event, config.EVENT_OVERLAP_MINUTES), exclusive: Boolean(config.EVENT_OVERLAP_EXCLUSIVE) });
-  if (!announceSeparately && pingRoles.length) Object.assign(card, { content: pingRoles.map(id => `<@&${id}>`).join(" "), allowedMentions: { roles: pingRoles } });
+  if (!announceSeparately && pingRoles.length) {
+    const pings = pingRoles.map(id => `<@&${id}>`).join(" ");
+    // Komponenten-Karten haben keinen „content“: Ping als eigene Textzeile über der Karte.
+    if (card.flags === MessageFlags.IsComponentsV2) card.components.unshift(new TextDisplayBuilder().setContent(pings));
+    else card.content = pings;
+    card.allowedMentions = { roles: pingRoles };
+  }
   const message = await signup.send(card);
   let announcement = null;
   if (announceSeparately) {
@@ -142,9 +198,24 @@ export async function refreshEventPosts({ db, client, config, event, state = eve
     await card?.delete?.()?.catch?.(() => {}); await announcement?.delete?.()?.catch?.(() => {});
     return Boolean(card);
   }
-  if (card) await card.edit({ ...eventCardPayload({ event, participants: participantsOf(db, event.id), texts, state, series: seriesOf(db, event), botId: client.user?.id, waitlist: waitlistOf(db, event.id), overlaps: overlapsOf(db, event, config.EVENT_OVERLAP_MINUTES), exclusive: Boolean(config.EVENT_OVERLAP_EXCLUSIVE) }), content: state === "scheduled" ? card.content || null : null, allowedMentions: { parse: [] } }).catch(() => {});
+  let current = card;
+  const payload = eventCardPayload({ event, participants: participantsOf(db, event.id), texts, state, series: seriesOf(db, event), botId: client.user?.id, waitlist: waitlistOf(db, event.id), overlaps: overlapsOf(db, event, config.EVENT_OVERLAP_MINUTES), exclusive: Boolean(config.EVENT_OVERLAP_EXCLUSIVE) });
+  if (card && payload.flags === MessageFlags.IsComponentsV2) {
+    const isV2 = card.flags?.has?.(MessageFlags.IsComponentsV2);
+    if (isV2) await card.edit({ ...payload, allowedMentions: { parse: [] } }).catch(() => {});
+    else {
+      // Alte Embed-Karte: lässt sich nicht in den neuen Stil umbauen. Offene Events neu posten und die alte löschen,
+      // sonst (oder wenn das Posten scheitert) die alte Karte im alten Stil aktualisieren, damit sie „Beendet“ usw. zeigt.
+      const fresh = state === "scheduled" && typeof card.channel?.send === "function" ? await card.channel.send(payload).catch(() => null) : null;
+      if (fresh) {
+        db.prepare("UPDATE events SET channel_id=?,message_id=? WHERE id=?").run(fresh.channelId ?? card.channelId, fresh.id, event.id);
+        await card.delete().catch(() => {});
+        current = fresh;
+      } else await card.edit({ ...eventCardPayload({ event, participants: participantsOf(db, event.id), texts, state, series: seriesOf(db, event), botId: client.user?.id, waitlist: waitlistOf(db, event.id), overlaps: overlapsOf(db, event, config.EVENT_OVERLAP_MINUTES), exclusive: Boolean(config.EVENT_OVERLAP_EXCLUSIVE), style: "embed" }), content: state === "scheduled" ? card.content || null : null, allowedMentions: { parse: [] } }).catch(() => {});
+    }
+  } else if (card) await card.edit({ ...payload, content: state === "scheduled" ? card.content || null : null, allowedMentions: { parse: [] } }).catch(() => {});
   if (announcement) {
-    const link = card ? messageLink(card.guildId ?? config.DISCORD_GUILD_ID, card.channelId, card.id) : "";
+    const link = current ? messageLink(current.guildId ?? config.DISCORD_GUILD_ID, current.channelId ?? card.channelId, current.id) : "";
     await announcement.edit({ ...announcementPayload({ event, texts, link, state, signedUp: participantsOf(db, event.id).length, banner: bannerUrl(config) }), content: state === "scheduled" ? announcement.content || null : null, allowedMentions: { parse: [] } }).catch(() => {});
   }
   return Boolean(card);

@@ -58,8 +58,9 @@ test("Erinnerung: ohne Ping-Rolle werden die Angemeldeten erwähnt, keine DMs; K
   assert.equal(f.dms.length, 0);
   assert.equal(f.replies[0].content, `<@${A}> <@${B}>`);
   const card = eventCardPayload({ event: { id: "e1", name: "x", starts_at: inMinutes(60), status: "scheduled", min_participants: 4 }, participants: [] });
-  assert.ok(!card.components[0].components.some(b => String(b.data.custom_id).startsWith("event:dm:")));
-  assert.match(JSON.stringify(card.embeds[0].data.fields), /mind\. 4/);
+  const json = JSON.stringify(card.components.map(c => c.toJSON()));
+  assert.doesNotMatch(json, /event:dm:/);
+  assert.match(json, /mind\. 4/);
 });
 
 

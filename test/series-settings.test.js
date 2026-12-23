@@ -167,6 +167,6 @@ test("Gleichzeitige Aktivitäten (≤ 30 Min.) werden zusammen angekündigt, sp�
   await createSeriesEvents({ db, client, config, series, reference: new Date("2026-10-21T15:30:00Z") }); // 17:30 Wien
   const names = db.prepare("SELECT name FROM events ORDER BY starts_at").all().map(r => r.name);
   assert.deepEqual(names, ["Bizwar", "Werft"], "Rangfolge wartet, bis die beiden begonnen haben");
-  const werftCard = sent.find(p => p.embeds?.[0]?.data?.title?.includes("Werft"));
-  assert.match(JSON.stringify(werftCard.embeds[0].data.fields), /Gleichzeitig.*Bizwar/);
+  const werftCard = sent.map(p => JSON.stringify(p.components.map(c => c.toJSON()))).find(json => json.includes("## ⚔️ Werft"));
+  assert.match(werftCard, /Gleichzeitig.*Bizwar/);
 });

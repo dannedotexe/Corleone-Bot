@@ -1,4 +1,5 @@
 import test from "node:test";
+import { MessageFlags } from "discord.js";
 import assert from "node:assert/strict";
 import { testDb } from "./helpers.js";
 import { eventCardPayload, fillTemplate, publishEvent, refreshEventPosts, sendEventReminder } from "../src/event-posts.js";
@@ -11,21 +12,36 @@ const base = extra => ({ ...loadConfig({ DISCORD_TOKEN: "x", DISCORD_CLIENT_ID: 
 const event = (extra = {}) => ({ id: "e1", guild_id: G, name: "Bizwar", description: "", starts_at: "2026-10-14T17:05:00.000Z", location: "", host_id: "bot", equipment: "", notes: "", max_participants: null, status: "scheduled", series_id: "s1", ...extra });
 
 test("Event-Karte zeigt nur ausgefüllte Angaben und keinen Bot als Veranstalter", () => {
-  const card = eventCardPayload({ event: event(), botId: "bot" }).embeds[0].toJSON();
+  const card = eventCardPayload({ style: "embed", event: event(), botId: "bot" }).embeds[0].toJSON();
   assert.deepEqual(card.fields.map(f => f.name), ["🕒 Beginn", "🙋 Teilnehmende (0)"]);
   assert.equal(card.author.name, "ONYX  •  EVENTS");
-  const full = eventCardPayload({ event: event({ series_id: null, host_id: "30000000000000001", location: "HQ", equipment: "Weste" }), participants: [{ user_id: "30000000000000002" }], botId: "bot" }).embeds[0].toJSON();
+  const full = eventCardPayload({ style: "embed", event: event({ series_id: null, host_id: "30000000000000001", location: "HQ", equipment: "Weste" }), participants: [{ user_id: "30000000000000002" }], botId: "bot" }).embeds[0].toJSON();
   assert.deepEqual(full.fields.map(f => f.name), ["🕒 Beginn", "📍 Treffpunkt", "👤 Veranstalter", "🧰 Ausrüstung", "🙋 Teilnehmende (1)"]);
-  const ended = eventCardPayload({ event: event(), state: "ended" });
+  const ended = eventCardPayload({ style: "embed", event: event(), state: "ended" });
   assert.match(ended.embeds[0].toJSON().title, /Beendet/); assert.equal(ended.components.length, 0);
   assert.equal(fillTemplate("**{name}** {relativ}", event()), `**Bizwar** <t:${Date.parse("2026-10-14T17:05:00.000Z") / 1000}:R>`);
+});
+
+test("Event-Karte wie bei Zenin (Standard): Status-Kasten, feste Plätze 01–N, Knöpfe in der Karte", () => {
+  const card = eventCardPayload({ event: event({ max_participants: 4, series_id: null, host_id: "30000000000000001", location: "HQ" }), participants: [{ user_id: "30000000000000002" }], botId: "bot" });
+  assert.equal(card.flags, MessageFlags.IsComponentsV2);
+  const json = JSON.stringify(card.components.map(c => c.toJSON()));
+  assert.match(json, /ONYX  •  EVENTS/); assert.match(json, /Anmeldung offen/); assert.match(json, /1 \/ 4/);
+  assert.match(json, /📍 HQ/); assert.match(json, /👤 <@30000000000000001>/);
+  assert.match(json, /`01` <@30000000000000002>/); assert.match(json, /`04` —/);
+  for (const id of ["event:join:e1", "event:leave:e1", "evm:open:e1", "att:open:e1"]) assert.match(json, new RegExp(`"custom_id":"${id}"`));
+  const ended = JSON.stringify(eventCardPayload({ event: event(), state: "ended" }).components.map(c => c.toJSON()));
+  assert.match(ended, /Beendet/); assert.doesNotMatch(ended, /event:join/);
+  // Ohne Maximum: nur die Angemeldeten, durchnummeriert
+  const open = JSON.stringify(eventCardPayload({ event: event(), participants: [{ user_id: "30000000000000002" }, { user_id: "30000000000000003" }] }).components.map(c => c.toJSON()));
+  assert.match(open, /`02` <@30000000000000003>/); assert.doesNotMatch(open, /`03`/);
 });
 
 function channels() {
   const store = {};
   const make = id => {
     const msgs = new Map();
-    const ch = { id, guildId: G, isTextBased: () => true, sent: [], send: async payload => { const m = { id: `${id}-m${ch.sent.length}`, channelId: id, guildId: G, content: payload.content, edits: [], replies: [], edit: async p => m.edits.push(p), reply: async p => m.replies.push(p), delete: async () => { m.deleted = true; } }; ch.sent.push(payload); msgs.set(m.id, m); return m; },
+    const ch = { id, guildId: G, isTextBased: () => true, sent: [], send: async payload => { const m = { id: `${id}-m${ch.sent.length}`, channelId: id, guildId: G, channel: ch, flags: { has: f => Boolean((payload.flags ?? 0) & f) }, content: payload.content, edits: [], replies: [], edit: async p => m.edits.push(p), reply: async p => m.replies.push(p), delete: async () => { m.deleted = true; } }; ch.sent.push(payload); msgs.set(m.id, m); return m; },
       messages: { fetch: async mid => msgs.get(mid) ?? null } };
     store[id] = ch; return ch;
   };
@@ -50,9 +66,36 @@ test("Karte im Anmelde-Channel, Ankündigung mit Link und Rollen-Ping, Erinnerun
   const card = await store["60000000000000002"].messages.fetch(posted.messageId);
   assert.equal(card.replies[0].content, "<@&20000000000000007>", "Erinnerung markiert die Familien-/Ping-Rolle statt Einzelpersonen");
   await refreshEventPosts({ db, client, config, event: stored, state: "cancelled" });
-  assert.match(card.edits.at(-1).embeds[0].toJSON().title, /Abgesagt/);
+  assert.match(JSON.stringify(card.edits.at(-1).components.map(c => c.toJSON())), /Abgesagt/);
   const ann = await store["60000000000000001"].messages.fetch(posted.announceMessageId);
   assert.equal(ann.edits.at(-1).components.length, 0, "Ankündigung verliert den Anmelde-Link nach Absage");
+});
+
+test("Zenin-Karte: Rollen-Ping über der Karte; alte Embed-Karten werden ersetzt bzw. im alten Stil beendet", async () => {
+  const db = testDb(), { store, client } = channels();
+  const config = base({ CHANNEL_EVENT_ANNOUNCEMENTS: "60000000000000001", EVENT_PING_ROLES: ["20000000000000007"] });
+  const ev = event({ series_id: null });
+  const posted = await publishEvent({ db, client, config, event: ev });
+  const sent = store["60000000000000001"].sent[0];
+  assert.equal(sent.flags, MessageFlags.IsComponentsV2);
+  assert.equal(sent.components[0].toJSON().content, "<@&20000000000000007>");
+  assert.deepEqual(sent.allowedMentions.roles, ["20000000000000007"]);
+  // Alte Karte aus der Zeit vor dem Umbau: offenes Event → neu posten, alte löschen, neue ID speichern
+  const ch = store["60000000000000001"];
+  const old = await ch.send(eventCardPayload({ style: "embed", event: ev }));
+  const insert = db.prepare("INSERT INTO events(id,guild_id,channel_id,message_id,name,description,starts_at,location,host_id,status,created_at) VALUES(?,?,?,?,'Bizwar','',?,'','bot','scheduled',?)");
+  insert.run("e1", G, ch.id, old.id, ev.starts_at, ev.starts_at);
+  await refreshEventPosts({ db, client, config, event: db.prepare("SELECT * FROM events WHERE id='e1'").get() });
+  const row = db.prepare("SELECT message_id FROM events WHERE id='e1'").get();
+  assert.equal(old.deleted, true); assert.notEqual(row.message_id, old.id);
+  assert.equal((await ch.messages.fetch(row.message_id)).flags.has(MessageFlags.IsComponentsV2), true);
+  // Alte Karte eines beendeten Events: bleibt stehen, zeigt aber „Beendet“ ohne Knöpfe
+  const older = await ch.send(eventCardPayload({ style: "embed", event: ev }));
+  insert.run("e2", G, ch.id, older.id, ev.starts_at, ev.starts_at);
+  await refreshEventPosts({ db, client, config, event: db.prepare("SELECT * FROM events WHERE id='e2'").get(), state: "ended" });
+  assert.equal(older.deleted, undefined);
+  assert.match(older.edits.at(-1).embeds[0].toJSON().title, /Beendet/); assert.equal(older.edits.at(-1).components.length, 0);
+  assert.ok(posted.messageId);
 });
 
 test("beendete Aktivitäts-Posts werden auf Wunsch gelöscht, Daten bleiben", async () => {

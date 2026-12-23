@@ -129,7 +129,7 @@ test("Nicht gespielt: Event abgeschlossen, danach keine Anwesenheit mehr", async
 test("Event-Post hat „Event beenden“; vor Start Hinweis; ohne Anmeldungen trotzdem nachtragbar", async () => {
   const { eventCardPayload } = await import("../src/event-posts.js");
   const card = eventCardPayload({ event: { id: "e9", name: "x", starts_at: new Date().toISOString(), status: "scheduled" }, participants: [] });
-  assert.ok(card.components[0].components.some(b => b.data.custom_id === "att:open:e9"));
+  assert.match(JSON.stringify(card.components.map(c => c.toJSON())), /"custom_id":"att:open:e9"/);
   const x = setup();
   x.db.prepare("UPDATE events SET starts_at=? WHERE id='e1'").run(new Date(Date.now() + 3_600_000).toISOString());
   const early = interaction("att:open:e1");
