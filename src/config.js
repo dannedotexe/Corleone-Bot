@@ -78,7 +78,7 @@ const schema = z.object({
   INVITE_TOURNAMENT_END: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Datum als JJJJ-MM-TT").default(""),
   ROLE_SNAPSHOT_KEEP: z.coerce.number().int().min(3).max(90).default(14),
   // Rang-Namen der Familie (für /einstellungen raenge): „Nummer=Name“, kommagetrennt.
-  RANK_NAMES: z.string().default("8=Management,7=Turf-Leader,6=Turfer,5=Ehrenmitglied,4=Mitglied,3=Kennbar,2=Neuling,1=Rekrut").transform(csv)
+  RANK_NAMES: z.string().default("10=Familienoberhaupt,9=Vize-Leader,8=Management,7=Turf-Leader,6=Turfer,5=Ehrenmitglied,4=Mitglied,3=Kennbar,2=Neuling,1=Rekrut").transform(csv)
     .pipe(z.array(z.string().regex(/^\d{1,2}\s*=\s*[^,=]{1,60}$/, "Format: Nummer=Name, z. B. 8=Management")).max(25)),
   // Wer darf bis zu welchem Rang vergeben (/rang): „eigener Rang=höchster vergebbarer Rang“.
   RANK_ASSIGN_LIMITS: z.string().default("6=3,7=5,8=6,9=9,10=10").transform(csv).pipe(z.array(z.string().regex(/^\d{1,2}\s*=\s*\d{1,2}$/, "Format: Rang=bis Rang, z. B. 6=3")).max(20)),
