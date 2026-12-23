@@ -139,3 +139,11 @@ test("Rang-Übersicht: höchster Rang zuerst, ohne Bots, Mindestrang blendet aus
   // Eingestellte Ränge (RANK_ROLES_JSON) haben Vorrang vor der Namens-Erkennung.
   assert.deepEqual(rosterRanks(guild, [{ label: "10 Boss", roleId: "a" }, { label: "x", roleId: "fehlt" }]), [{ roleId: "a", label: "10 Boss" }]);
 });
+
+test("Rang-Übersicht: Standard zeigt nur Ränge ab 7 (bis Turf-Leader), einstellbar", async () => {
+  const { loadConfig } = await import("../src/config.js");
+  const config = loadConfig({ DISCORD_TOKEN: "test-only", DISCORD_CLIENT_ID: "12345678901234567", DISCORD_GUILD_ID: "10000000000000001" });
+  assert.equal(config.RANK_ROSTER_MIN_RANK, 7);
+  const { SETTING_KEYS } = await import("../src/services/settings.js");
+  assert.ok(SETTING_KEYS.has("RANK_ROSTER_MIN_RANK"), "auf der Website änderbar");
+});

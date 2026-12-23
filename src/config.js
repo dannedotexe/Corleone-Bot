@@ -58,6 +58,7 @@ const schema = z.object({
   EVENT_SIGNUP_LOGBOOK_PING: bool("true"),
   EVENT_WIN_REQUIRES_LOG: bool("true"),
   EVENT_MANAGE_MIN_RANK: z.coerce.number().int().min(0).max(99).default(7),
+  RANK_ROSTER_MIN_RANK: z.coerce.number().int().min(0).max(99).default(7),
   EVENT_OVERLAP_MINUTES: z.coerce.number().int().min(0).max(240).default(30),
   EVENT_OVERLAP_EXCLUSIVE: bool("false"),
   CONTROL_MAX_PARTICIPANTS: z.coerce.number().int().min(0).max(200).default(10),

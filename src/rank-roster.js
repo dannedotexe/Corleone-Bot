@@ -6,12 +6,11 @@ import { rankOfName } from "./rank-assign.js";
  * Rang-Übersicht wie bei Zenin (Channel CHANNEL_RANK_ROSTER, z. B. #ränge): eine Karte „Familienoberhaupt: @A ·
  * Vize-Leader: @B @C …“, die der Bot selbst aktuell hält, sobald jemand eine Rang-Rolle bekommt oder verliert.
  * Ränge kommen aus RANK_ROLES_JSON, sonst werden die Rang-Rollen am Namen erkannt („| 9 - Vize-Leader“). Höchster zuerst.
- * RANK_ROSTER_MIN_RANK (in der .env, z. B. 6) blendet niedrigere Ränge aus.
+ * RANK_ROSTER_MIN_RANK (Website-Einstellung, Standard 7) blendet niedrigere Ränge aus.
  */
 export const RANK_ROSTER_PANEL_KEY = "PANEL_RANK_ROSTER";
 const plain = name => String(name).replace(/^[\s|]*\d{1,2}\s*-\s*/, "").trim() || name;
 const numberOf = (label, role) => rankOfName(label) ?? rankOfName(role?.name) ?? Number(/^\D{0,3}?(\d{1,2})/.exec(String(label ?? ""))?.[1] ?? 0);
-const minRank = () => Number(process.env.RANK_ROSTER_MIN_RANK || 0);
 
 /** Rang-Rollen für die Übersicht: eingestellte Ränge, sonst alle Rollen „| Nummer - Name“ (je Nummer eine). */
 export function rosterRanks(guild, configured = []) {
@@ -26,7 +25,7 @@ export function rosterRanks(guild, configured = []) {
   return out;
 }
 
-export function buildRankRoster(guild, ranks, min = minRank()) {
+export function buildRankRoster(guild, ranks, min = 0) {
   const embed = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "ONYX  •  RÄNGE" }).setTitle("🏆 Ränge").setTimestamp();
   const rows = ranks.map(rank => ({ rank, role: guild.roles.cache.get(rank.roleId) })).filter(x => x.role)
     .map(x => ({ ...x, n: numberOf(x.rank.label, x.role) }))
@@ -49,7 +48,7 @@ export function buildRankRoster(guild, ranks, min = minRank()) {
 export function rankRosterPayload({ client, config }) {
   const guild = client?.guilds?.cache?.get(config.DISCORD_GUILD_ID);
   if (!guild) return null;
-  return buildRankRoster(guild, rosterRanks(guild, config.RANK_ROLES_JSON));
+  return buildRankRoster(guild, rosterRanks(guild, config.RANK_ROLES_JSON), config.RANK_ROSTER_MIN_RANK ?? 7);
 }
 
 let timer = null;
