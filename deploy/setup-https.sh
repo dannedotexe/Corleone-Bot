@@ -81,7 +81,8 @@ NGINX
   if command -v pm2 >/dev/null 2>&1 && pm2 describe "$PM2_NAME" >/dev/null 2>&1; then pm2 restart "$PM2_NAME" --update-env >/dev/null && echo "$PM2_NAME neu gestartet."; fi
 
   say "5/6 Prüfen"
-  sleep 6
+  # Der Bot braucht auf kleinen VMs etwas zum Starten: bis zu ~60 s auf /health warten.
+  for _ in $(seq 1 12); do sleep 5; curl -fsS --max-time 10 "https://$DOMAIN/health" >/dev/null 2>&1 && break; done
   if curl -fsS --max-time 20 "https://$DOMAIN/health" >/dev/null; then echo "✅ https://$DOMAIN ist mit gültigem Zertifikat erreichbar."
   else echo "⚠️  Noch nicht erreichbar. Logs: pm2 logs $PM2_NAME --lines 30   und   sudo tail -n 30 /var/log/nginx/error.log"; fi
   say "6/6 Fertig"
@@ -150,7 +151,7 @@ fi
 if command -v pm2 >/dev/null 2>&1 && pm2 describe "$PM2_NAME" >/dev/null 2>&1; then pm2 restart "$PM2_NAME" --update-env >/dev/null && echo "$PM2_NAME neu gestartet."; fi
 
 say "6/6 Prüfen"
-sleep 5
+for _ in $(seq 1 12); do sleep 5; curl -fsS --max-time 10 "https://$DOMAIN/health" >/dev/null 2>&1 && break; done
 if curl -fsS --max-time 20 "https://$DOMAIN/health" >/dev/null; then
   echo "✅ https://$DOMAIN ist mit gültigem Zertifikat erreichbar."
 else
