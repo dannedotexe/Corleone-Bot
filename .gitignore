@@ -8,3 +8,4 @@ npm-debug.log*
 backups/
 .env.bak-*
 .env.tmp
+package-lock.json
