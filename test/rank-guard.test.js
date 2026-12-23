@@ -29,3 +29,14 @@ test("Rang-Grenze im Discord-Menü: erlaubt bis zur Grenze, darüber wird zurüc
   assert.equal((await guardRankChanges(demote.args)).allowed, false);
   assert.deepEqual(demote.ops, [["add", "r6"]], "Rang 6 von jemandem wegnehmen darf erst Rang 8");
 });
+
+test("Nur ein Rang pro Person: neuer Rang über das Menü entfernt den alten", async () => {
+  const promote = scene({ actorRanks: [7], oldRanks: [2], newRanks: [2, 4] });
+  const r = await guardRankChanges(promote.args);
+  assert.equal(r.allowed, true);
+  assert.deepEqual(r.dropped, [2]);
+  assert.deepEqual(promote.ops, [["remove", "r2"]]);
+  const owner = scene({ actorRanks: [], oldRanks: [5], newRanks: [5, 10], actorId: "owner" });
+  assert.equal(await guardRankChanges(owner.args), null);
+  assert.deepEqual(owner.ops, [["remove", "r5"]], "auch beim Server-Inhaber");
+});

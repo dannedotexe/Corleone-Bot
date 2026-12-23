@@ -19,6 +19,14 @@ async function changedBy(guild, userId, roleIds) {
   return entry?.executor?.id ?? entry?.executorId ?? null;
 }
 
+/** Nur ein Rang pro Person: kommt ein neuer Rang dazu, werden die übrigen Rang-Rollen entfernt (z. B. 5 → 10). */
+async function dropOtherRanks(member, added, after) {
+  if (!added.length) return [];
+  const keep = new Set(added.map(x => x.role.id)), old = after.filter(x => !keep.has(x.role.id));
+  for (const x of old) await member.roles.remove(x.role, "Neuer Rang – alte Rang-Rolle entfernt").catch(() => {});
+  return old.map(x => x.rank);
+}
+
 export async function guardRankChanges({ db, client, config, oldMember, member, wait = 1500 }) {
   if (member.user?.bot || oldMember?.partial || !oldMember?.roles?.cache) return null;
   const before = ranksOf(oldMember.roles.cache), after = ranksOf(member.roles.cache);
@@ -27,9 +35,10 @@ export async function guardRankChanges({ db, client, config, oldMember, member, 
   if (wait) await pause(wait);
   const guild = member.guild;
   const by = await changedBy(guild, member.id, [...added, ...removed].map(x => x.role.id));
-  if (!by || by === client.user?.id || by === guild.ownerId || (config.BOT_OWNER_IDS ?? []).includes(by)) return null;
+  if (by === client.user?.id) return null;
+  if (!by || by === guild.ownerId || (config.BOT_OWNER_IDS ?? []).includes(by)) { await dropOtherRanks(member, added, after); return null; }
   const actor = await guild.members.fetch(by).catch(() => null);
-  if (!actor || actor.permissions?.has?.(PermissionFlagsBits.Administrator)) return null;
+  if (!actor || actor.permissions?.has?.(PermissionFlagsBits.Administrator)) { await dropOtherRanks(member, added, after); return null; }
   const actorRank = Math.max(0, ...ranksOf(actor.roles.cache).map(x => x.rank));
   const limit = assignLimit(actorRank, parseLimits(config.RANK_ASSIGN_LIMITS));
   const oldRank = Math.max(0, ...before.map(x => x.rank));
@@ -37,7 +46,7 @@ export async function guardRankChanges({ db, client, config, oldMember, member, 
     : oldRank > limit ? `${member.displayName} hat Rang ${oldRank} – du darfst nur Ränge bis ${limit} ändern.`
     : [...added, ...removed].some(x => x.rank > limit) ? (limit ? `Du darfst Ränge nur bis Rang ${limit} vergeben.` : "Ränge vergeben dürfen erst höhere Ränge.")
     : null;
-  if (!problem) return { allowed: true, by, limit };
+  if (!problem) return { allowed: true, by, limit, dropped: await dropOtherRanks(member, added, after) };
   const reason = `Rang-Grenze: ${problem}`;
   for (const x of added) await member.roles.remove(x.role, reason).catch(() => {});
   for (const x of removed) await member.roles.add(x.role, reason).catch(() => {});
