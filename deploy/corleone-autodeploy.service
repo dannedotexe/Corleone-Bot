@@ -1,5 +1,5 @@
 [Unit]
-Description=Update Corleone Bot from GitHub and register Discord commands
+Description=Update Onyx Bot from GitHub and register Discord commands
 Wants=network-online.target
 After=network-online.target
 

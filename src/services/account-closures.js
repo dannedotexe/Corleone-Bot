@@ -64,5 +64,20 @@ export function createAccountClosureService(db, finance = createFinance(db)) {
 
   const pending = guildId => db.prepare("SELECT * FROM account_closures WHERE guild_id=? AND status='pending' ORDER BY created_at").all(guildId);
 
-  return { request, confirm, dismiss, resolveRejoined, pending, get, latest };
+  /**
+   * Abgleich beim Start: Konten von Leuten, die nicht mehr auf dem Server sind oder keine Familienrolle mehr haben
+   * (z. B. gegangen, während der Bot aus war), bekommen eine Löschanfrage. Nach „Konto behalten“ wird nicht erneut gefragt.
+   * members: Map userId → Mitglied (alle Server-Mitglieder); familyRoleIds leer = nur Austritte prüfen.
+   */
+  const sweepStale = ({ guildId, members, familyRoleIds = [], actorId = "system" }) => {
+    let created = 0;
+    for (const { user_id: userId } of db.prepare("SELECT user_id FROM accounts WHERE guild_id=?").all(guildId)) {
+      const member = members.get(userId);
+      const reason = !member ? "left" : familyRoleIds.length && !familyRoleIds.some(id => member.roles?.cache?.has(id)) ? "role_removed" : null;
+      if (reason && request({ guildId, userId, reason, actorId, definite: false })) created++;
+    }
+    return created;
+  };
+
+  return { request, confirm, dismiss, resolveRejoined, pending, get, latest, sweepStale };
 }

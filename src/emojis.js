@@ -6,7 +6,7 @@ import { MessagePayload } from "discord.js";
 import { EMOJI_SET } from "./emoji-set.js";
 
 /**
- * Eigene Corleone-Emojis statt Standard-Emojis: Der Bot lädt sie einmalig als Bot-Emojis hoch (belegen keine
+ * Eigene Onyx-Emojis statt Standard-Emojis: Der Bot lädt sie einmalig als Bot-Emojis hoch (belegen keine
  * Server-Plätze) und ersetzt beim Senden jedes bekannte Unicode-Emoji in Text, Karten und Knöpfen.
  * Fehlt ein Emoji (Upload fehlgeschlagen), bleibt das normale Emoji stehen.
  */
@@ -69,7 +69,7 @@ function patchPayloads() {
   const original = MessagePayload.prototype.resolveBody;
   MessagePayload.prototype.resolveBody = function resolveBody(...args) {
     const result = original.apply(this, args);
-    try { transformBody(this.body); } catch (error) { console.warn("Corleone-Emojis konnten nicht eingesetzt werden:", error.message); }
+    try { transformBody(this.body); } catch (error) { console.warn("Onyx-Emojis konnten nicht eingesetzt werden:", error.message); }
     return result;
   };
 }
@@ -79,7 +79,7 @@ function patchPayloads() {
  * Mit store (get/set, z. B. guild_settings) wird je Emoji ein Fingerabdruck des Bildes gemerkt: Ändert sich das Bild
  * (neues Design), wird das alte Bot-Emoji ersetzt. Emojis ohne gemerkten Fingerabdruck gelten einmalig als veraltet.
  */
-export async function syncCorleoneEmojis(client, store = null) {
+export async function syncOnyxEmojis(client, store = null) {
   status.checkedAt = new Date().toISOString(); status.error = null; status.failed = 0;
   if (!client.application?.id) await client.application?.fetch?.().catch(() => {});
   const manager = client.application?.emojis;
@@ -114,4 +114,4 @@ export async function syncCorleoneEmojis(client, store = null) {
 export const corleoneEmojiStatus = () => ({ active: [...new Set(Object.values(EMOJI_SET).map(([name]) => name))].filter(name => ids.has(name)).length, total: new Set(Object.values(EMOJI_SET).map(([name]) => name)).size, ...status });
 
 /** Nur für Tests: Emoji-IDs direkt setzen. */
-export function setCorleoneEmojiIds(map) { ids.clear(); for (const [name, id] of Object.entries(map)) ids.set(name, id); patchPayloads(); }
+export function setOnyxEmojiIds(map) { ids.clear(); for (const [name, id] of Object.entries(map)) ids.set(name, id); patchPayloads(); }

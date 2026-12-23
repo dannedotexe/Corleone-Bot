@@ -1,5 +1,5 @@
 /**
- * Eigene Corleone-Emojis (dunkle Kachel mit Goldrand). Unicode-Emoji → Bot-Emoji-Name, Icon (Lucide) und Farbe.
+ * Eigene Onyx-Emojis (dunkle Kachel mit Goldrand). Unicode-Emoji → Bot-Emoji-Name, Icon (Lucide) und Farbe.
  * Die Bilder liegen in assets/emojis/<name>.png (erzeugt mit scripts/build-emojis.mjs).
  */
 const GREEN = "#34d399", RED = "#f87171", AMBER = "#fbbf24";

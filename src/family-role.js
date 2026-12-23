@@ -1,6 +1,6 @@
 /**
  * Rang-Rolle erhalten → automatisch auch die allgemeine Familienrolle (erste Rolle aus ROLE_MEMBERS).
- * Rang-Rollen: die eingestellten (RANK_ROLES_JSON) plus Server-Rollen im Corleone-Schema „| 10 - El Patron“.
+ * Rang-Rollen: die eingestellten (RANK_ROLES_JSON) plus Server-Rollen im Onyx-Schema „| 7 - Turf-Leader“.
  */
 export const RANK_NAME = /^[\s|]*\d{1,2}\s*-\s*\S/;
 

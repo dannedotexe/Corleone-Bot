@@ -6,7 +6,7 @@ import { VIEWS } from "../staff-panel.js";
 /**
  * Sichtbarkeit im /-Menü: Staff- und Leitungsbefehle sehen normale Mitglieder und Freunde nicht.
  * Das ist nur Discord-Anzeige – die echten Rechte prüft der Bot weiterhin bei jedem Befehl selbst.
- * Feinjustieren pro Rolle: Server-Einstellungen → Integrationen → Corleone Bot.
+ * Feinjustieren pro Rolle: Server-Einstellungen → Integrationen → Onyx Bot.
  */
 export const ADMIN_ONLY_COMMANDS = ["einstellungen", "automod", "dashboard"];
 export const STAFF_ONLY_COMMANDS = ["sanktion", "add", "ticketadd", "ticketremove", "remove", "giveaway", "aktivitaeten", "warn", "warnings", "unwarn", "verifizieren", "staatliche", "timeout", "untimeout", "kick", "ban", "unban", "umfrage", "logbuch", "ping", "rang", "bewerbung-panel", "statistik"];
@@ -17,7 +17,7 @@ const withVisibility = json => {
 };
 
 export function buildCommands() {
-  const money = new SlashCommandBuilder().setName("konto").setDescription("Corleone-Familienkonto")
+  const money = new SlashCommandBuilder().setName("konto").setDescription("Onyx-Familienkonto")
     .addSubcommand(s=>s.setName("stand").setDescription("Eigenen Kontostand sehen"))
     .addSubcommand(s=>s.setName("anlegen").setDescription("Familienkonto für ein Mitglied anlegen (Finanzrolle)").addUserOption(o=>o.setName("mitglied").setDescription("Mitglied").setRequired(true)).addStringOption(o=>o.setName("notiz").setDescription("Optionale Notiz, z. B. neues Familienmitglied").setMaxLength(300)))
     .addSubcommand(s=>s.setName("ansehen").setDescription("Kontostand eines Mitglieds (Finanzrolle)").addUserOption(o=>o.setName("mitglied").setDescription("Mitglied").setRequired(true)))

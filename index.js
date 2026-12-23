@@ -21,7 +21,7 @@ import { createAccountClosureService } from "./src/services/account-closures.js"
 import { createActivityService } from "./src/services/activity.js";
 import { sendWelcome } from "./src/welcome.js";
 import { trackRankChange } from "./src/rank-tracking.js";
-import { syncCorleoneEmojis } from "./src/emojis.js";
+import { syncOnyxEmojis } from "./src/emojis.js";
 import { guardBotOnlyRoles } from "./src/role-guard.js";
 import { guardRankChanges } from "./src/rank-guard.js";
 import { dropFriendRoleForFamily } from "./src/friend-access.js";
@@ -49,7 +49,7 @@ const dashboard=createDashboard({db,client,config,settings,series});
 // Merkt sich, welche Emoji-Bilder schon hochgeladen sind (neues Design → alte Bot-Emojis werden ersetzt).
 const emojiStore=config.DISCORD_GUILD_ID?{get:()=>getSetting(db,config.DISCORD_GUILD_ID,"EMOJI_HASHES"),set:value=>setSetting(db,config.DISCORD_GUILD_ID,"EMOJI_HASHES",value)}:null;
 client.once(Events.ClientReady,ready=>{
-  console.log(`Corleone Bot bereit als ${ready.user.tag} (Version ${currentVersion()}).`);
+  console.log(`Onyx Bot bereit als ${ready.user.tag} (Version ${currentVersion()}).`);
   startScheduler({db,client,config,series});
   void adoptNamedDefaults();
   // Alle Mitglieder in den Cache laden, damit Rollenwechsel (z. B. neue Familienrolle) zuverlässig erkannt werden.
@@ -59,8 +59,8 @@ client.once(Events.ClientReady,ready=>{
 // auf dem konfigurierten Server wirklich existiert und den richtigen Typ hat; jede Übernahme wird protokolliert.
 const ADOPT_NAMES={CHANNEL_WELCOME:/^\W*willkommen$/i,CHANNEL_ABSENCES:/^\W*abmeldungen$/i,CHANNEL_BOT_SUGGESTIONS:/^\W*bot-?vorschl(ä|ae)ge$/i,CHANNEL_WEBSITE_PANEL:/^\W*dashboard$/i,CHANNEL_INVITE_TOURNAMENT:/^\W*invite-?turnier$/i};
 async function adoptNamedDefaults(){
-  // Eigene Corleone-Emojis hochladen bzw. laden, bevor Panels und Karten gebaut werden.
-  await syncCorleoneEmojis(client,emojiStore).then(n=>{if(n)console.log(`${n} Corleone-Emojis hochgeladen.`);}).catch(error=>console.warn("Corleone-Emojis:",error.message));
+  // Eigene Onyx-Emojis hochladen bzw. laden, bevor Panels und Karten gebaut werden.
+  await syncOnyxEmojis(client,emojiStore).then(n=>{if(n)console.log(`${n} Onyx-Emojis hochgeladen.`);}).catch(error=>console.warn("Onyx-Emojis:",error.message));
   if(!settings)return;
   const guild=await client.guilds.fetch(config.DISCORD_GUILD_ID).catch(()=>null);
   if(!guild)return;
@@ -187,6 +187,16 @@ client.on(Events.GuildMemberUpdate,(oldMember,member)=>{
     if(before===false)return;
     closures.request({guildId:member.guild.id,userId:member.id,reason:"role_removed",actorId:client.user?.id??"system",definite:before===true});
   }catch(error){console.error("Löschanfrage konnte nicht angelegt werden:",error.message);}
+});
+// Beim Start: Konten von Ausgetretenen bzw. Leuten ohne Familienrolle zur Löschung vorschlagen (falls der Bot es verpasst hat).
+client.once(Events.ClientReady,async()=>{
+  try{
+    const guild=config.DISCORD_GUILD_ID?await client.guilds.fetch(config.DISCORD_GUILD_ID).catch(()=>null):null;
+    if(!guild)return;
+    const members=await guild.members.fetch();
+    const n=closures.sweepStale({guildId:guild.id,members,familyRoleIds:config.ROLE_MEMBERS??[],actorId:client.user?.id??"system"});
+    if(n)console.log(`${n} Familienkonto/-konten zur Löschung vorgeschlagen (nicht mehr in der Familie).`);
+  }catch(error){console.warn("Konten-Abgleich:",error.message);}
 });
 client.on(Events.GuildMemberRemove,member=>{
   try{

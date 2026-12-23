@@ -41,7 +41,7 @@ export async function mirrorFamilyAccess({ guild, familyRoleId, friendRoleId, ex
 export const isFriendRoleName = name => /^[\s|]*freund(e)?$/i.test(String(name ?? ""));
 
 /**
- * Wer die Familienrolle (ROLE_MEMBERS, z. B. „| Corleone“) hat, braucht die Freund-Rolle nicht mehr: sie wird entfernt.
+ * Wer die Familienrolle (ROLE_MEMBERS, z. B. „| Onyx“) hat, braucht die Freund-Rolle nicht mehr: sie wird entfernt.
  * Gibt die entfernten Rollen zurück (leer = nichts zu tun).
  */
 export async function dropFriendRoleForFamily({ config, member }) {

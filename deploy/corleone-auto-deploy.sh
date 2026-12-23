@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Auto-Deploy für den Corleone-Bot (läuft per systemd-Timer, siehe README). Fasst nur den eigenen
+# Auto-Deploy für den Onyx-Bot (läuft per systemd-Timer, siehe README). Fasst nur den eigenen
 # pm2-Prozess „corleone-bot“ an – andere Bots auf derselben VM bleiben unberührt.
 set -euo pipefail
 
@@ -56,4 +56,4 @@ fi
 
 printf '%s\n' "$target_commit" > "$STATE_FILE.tmp"
 mv "$STATE_FILE.tmp" "$STATE_FILE"
-echo "Corleone-Bot erfolgreich auf $target_commit aktualisiert."
+echo "Onyx-Bot erfolgreich auf $target_commit aktualisiert."

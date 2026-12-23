@@ -11,7 +11,7 @@ export function openDatabase(filename) {
   return db;
 }
 
-// Vollständiges Corleone-Basisschema (frische Installation). Buchungs-, Sanktions- und Audit-Tabellen sind per
+// Vollständiges Onyx-Basisschema (frische Installation). Buchungs-, Sanktions- und Audit-Tabellen sind per
 // Trigger unveränderlich (nur anhängen).
 const BASE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS guild_settings (guild_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(guild_id,key));
@@ -136,6 +136,21 @@ export const MIGRATIONS = [
       CREATE TABLE IF NOT EXISTS blacklist (id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, user_id TEXT, ingame_id TEXT, name TEXT, reason TEXT NOT NULL, action TEXT NOT NULL DEFAULT 'ban' CHECK(action IN ('kick','ban')), created_by TEXT NOT NULL, created_at TEXT NOT NULL, removed_at TEXT, removed_by TEXT, CHECK(user_id IS NOT NULL OR ingame_id IS NOT NULL));
       CREATE INDEX IF NOT EXISTS blacklist_active ON blacklist(guild_id, removed_at);
     `),
+  },
+  {
+    version: 3,
+    name: "onyx-umbenennung",
+    // Familie heißt jetzt Onyx: gespeicherte Panel-Texte und Guthaben-Name umbenennen; alte Corleone-Rangnamen
+    // (El Patron … Censore) verwerfen, damit die neuen Standard-Rangnamen gelten. Andere Einstellungen bleiben.
+    up: db => {
+      const rows = db.prepare("SELECT guild_id, key, value FROM guild_settings WHERE key LIKE 'TEXTS\\_%' ESCAPE '\\' OR key = 'CURRENCY_NAME'").all();
+      const update = db.prepare("UPDATE guild_settings SET value = ?, updated_at = ? WHERE guild_id = ? AND key = ?");
+      for (const row of rows) {
+        const value = String(row.value ?? "").replace(/CORLEONE/g, "ONYX").replace(/Corleone/g, "Onyx");
+        if (value !== row.value) update.run(value, new Date().toISOString(), row.guild_id, row.key);
+      }
+      db.prepare("DELETE FROM guild_settings WHERE key = 'RANK_NAMES' AND (value LIKE '%Patron%' OR value LIKE '%Censore%')").run();
+    },
   },
 ];
 

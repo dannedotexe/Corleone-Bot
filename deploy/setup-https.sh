@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Richtet HTTPS (Let's Encrypt) für das Corleone-Dashboard ein.
+# Richtet HTTPS (Let's Encrypt) für das Onyx-Dashboard ein.
 # Aufruf auf der VM:   bash deploy/setup-https.sh <domain>
 # Voraussetzung: Die Domain zeigt bereits per A-Eintrag auf die öffentliche IP dieser VM (sslip.io tut das automatisch).
 #
@@ -17,7 +17,7 @@ BEGIN_MARK="# >>> corleone-bot (verwaltet von deploy/setup-https.sh)"
 END_MARK="# <<< corleone-bot"
 
 if [[ -z "$DOMAIN" || ! "$DOMAIN" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
-  echo "Aufruf: bash deploy/setup-https.sh <domain>   (z. B. corleone.duckdns.org)" >&2
+  echo "Aufruf: bash deploy/setup-https.sh <domain>   (z. B. onyx.duckdns.org)" >&2
   exit 1
 fi
 [[ -f "$ENV_FILE" ]] || { echo "Keine .env in $APP_DIR gefunden." >&2; exit 1; }
@@ -36,7 +36,7 @@ if [[ -z "$DNS_IP" || ( -n "$PUBLIC_IP" && "$DNS_IP" != "$PUBLIC_IP" ) ]]; then
 fi
 
 if systemctl is-active --quiet nginx; then
-  # nginx bedient bereits andere Seiten (z. B. Panel, Gambino): Corleone als eigene nginx-Seite eintragen, Zertifikat per certbot.
+  # nginx bedient bereits andere Seiten (z. B. Panel, Gambino): Onyx als eigene nginx-Seite eintragen, Zertifikat per certbot.
   SITE="/etc/nginx/sites-available/corleone-dashboard"
   LINK="/etc/nginx/sites-enabled/corleone-dashboard"
   say "2/6 nginx gefunden – eigene Seite für $DOMAIN anlegen"
@@ -45,7 +45,7 @@ if systemctl is-active --quiet nginx; then
   fi
   [[ -f "$SITE" ]] && sudo cp "$SITE" "/tmp/corleone-dashboard.bak-$(date +%Y%m%d-%H%M%S)"
   sudo tee "$SITE" >/dev/null <<NGINX
-# Corleone-Bot Dashboard (verwaltet von deploy/setup-https.sh)
+# Onyx-Bot Dashboard (verwaltet von deploy/setup-https.sh)
 server {
     listen 80;
     listen [::]:80;
@@ -65,7 +65,7 @@ server {
 NGINX
   sudo ln -sf "$SITE" "$LINK"
   if ! sudo nginx -t; then
-    sudo rm -f "$LINK"; echo "nginx-Konfiguration ungültig – Corleone-Eintrag wieder entfernt, andere Seiten unverändert." >&2; exit 1
+    sudo rm -f "$LINK"; echo "nginx-Konfiguration ungültig – Onyx-Eintrag wieder entfernt, andere Seiten unverändert." >&2; exit 1
   fi
   sudo systemctl reload nginx
   # Caddy wird hier nicht gebraucht (Ports gehören nginx) – nicht beim Booten starten lassen.
@@ -117,16 +117,16 @@ for p in 80 443; do
 done
 if command -v netfilter-persistent >/dev/null 2>&1; then sudo netfilter-persistent save >/dev/null; fi
 
-say "4/6 Corleone-Block in der Caddyfile setzen"
+say "4/6 Onyx-Block in der Caddyfile setzen"
 sudo touch "$CADDYFILE"
 BACKUP="$CADDYFILE.bak-$(date +%Y%m%d-%H%M%S)"
 sudo cp "$CADDYFILE" "$BACKUP"
 TMP="$(mktemp)"
-# Alten Corleone-Block entfernen, alles andere unverändert übernehmen.
+# Alten Onyx-Block entfernen, alles andere unverändert übernehmen.
 sudo awk -v b="$BEGIN_MARK" -v e="$END_MARK" '$0==b{skip=1;next} $0==e{skip=0;next} !skip' "$CADDYFILE" > "$TMP"
 if grep -qE "^[[:space:]]*(https?://)?$DOMAIN([[:space:]:,{]|$)" "$TMP"; then
   rm -f "$TMP"
-  echo "$DOMAIN ist in $CADDYFILE bereits außerhalb des Corleone-Blocks eingetragen – bitte prüfen, nichts geändert." >&2
+  echo "$DOMAIN ist in $CADDYFILE bereits außerhalb des Onyx-Blocks eingetragen – bitte prüfen, nichts geändert." >&2
   exit 1
 fi
 printf '\n%s\n%s {\n\tencode gzip\n\treverse_proxy 127.0.0.1:%s\n}\n%s\n' "$BEGIN_MARK" "$DOMAIN" "$PORT" "$END_MARK" >> "$TMP"
@@ -161,7 +161,7 @@ fi
 cat <<MSG
 
 Letzter Schritt (nur du kannst das):
-  Discord Developer Portal → Corleone-Anwendung → OAuth2 → Redirects:
+  Discord Developer Portal → Onyx-Anwendung → OAuth2 → Redirects:
   https://$DOMAIN/oauth/callback   hinzufügen und speichern.
 Danach die Website unter https://$DOMAIN öffnen.
 MSG

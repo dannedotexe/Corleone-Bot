@@ -879,9 +879,9 @@ export function createDashboardApi({ db, client, config, settings = null, series
       const existing = db.prepare("SELECT * FROM transactions WHERE idempotency_key=?").get(key);
       const tx = existing ?? finance.payout({ guildId, userId, actorId: member.id, key, minimumCents: config.PAYOUT_MINIMUM_CENTS, expectedGross: Number(body.expectedGross), expectedDeduction: Number(body.expectedDeduction) });
       if (!existing) {
-        const dm = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "CORLEONE  •  FAMILIENKONTO" }).setTitle("💸 Auszahlung verbucht")
+        const dm = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "ONYX  •  FAMILIENKONTO" }).setTitle("💸 Auszahlung verbucht")
           .addFields({ name: "Brutto", value: formatMoney(tx.gross_cents), inline: true }, { name: "Sanktionsabzug", value: formatMoney(tx.deduction_cents), inline: true }, { name: "Auszahlung", value: `**${formatMoney(tx.net_cents)}**`, inline: true }, { name: "Referenz", value: `\`${tx.id.slice(0, 8)}\``, inline: true })
-          .setFooter({ text: "CORLEONE  •  Private Nachricht" }).setTimestamp();
+          .setFooter({ text: "ONYX  •  Private Nachricht" }).setTimestamp();
         await client.users.fetch(userId).then(user => user.send({ embeds: [dm] })).catch(() => {});
       }
       return { message: existing ? "Diese Auszahlung war bereits verbucht; es wurde nichts doppelt gebucht." : `Auszahlung verbucht: ${formatMoney(tx.net_cents)} netto (Abzug ${formatMoney(tx.deduction_cents)}). Bitte jetzt im Spiel auszahlen.`, transaction: { id: tx.id, gross: tx.gross_cents, deduction: tx.deduction_cents, net: tx.net_cents } };
@@ -950,7 +950,7 @@ export function createDashboardApi({ db, client, config, settings = null, series
         catch (error) { throw new HttpError(400, error.message); }
       }
       if (action === "unsubscribe") { push.unsubscribe({ userId: member.id, endpoint: body.endpoint }); return { message: "Benachrichtigungen auf diesem Gerät sind aus." }; }
-      const sent = await sendPush({ db, config, guildId, userId: member.id, type: "test", force: true, payload: { title: "📲 Corleone", body: "So sehen Benachrichtigungen aus. Alles eingerichtet!", url: "/#mine", tag: "test" } });
+      const sent = await sendPush({ db, config, guildId, userId: member.id, type: "test", force: true, payload: { title: "📲 Onyx", body: "So sehen Benachrichtigungen aus. Alles eingerichtet!", url: "/#mine", tag: "test" } });
       if (!sent) throw new HttpError(409, "Kein Gerät erreicht – bitte Benachrichtigungen erneut einschalten.");
       return { message: "Test geschickt – schau aufs Handy." };
     }],
@@ -1165,7 +1165,7 @@ export function createDashboardApi({ db, client, config, settings = null, series
       const row = warningService.revoke({ guildId, warningId: id, actorId: member.id, allowSelf: member.owner, reason: text(body.reason, { min: 3, max: 300, label: "Grund" }) });
       const active = warningService.activeCount(guildId, row.user_id, { expireDays: config.WARN_EXPIRE_DAYS });
       if (config.WARN_DM_ENABLED) {
-        const dm = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "CORLEONE  •  VERWARNUNG" }).setTitle("✅ Verwarnung zurückgenommen")
+        const dm = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "ONYX  •  VERWARNUNG" }).setTitle("✅ Verwarnung zurückgenommen")
           .setDescription(`Deine Verwarnung („${row.reason}“) wurde zurückgenommen.\n**Grund:** ${row.revoke_reason}\n**Aktive Verwarnungen:** ${active}`).setTimestamp();
         await client.users.fetch(row.user_id).then(user => user.send({ embeds: [dm] })).catch(() => {});
       }

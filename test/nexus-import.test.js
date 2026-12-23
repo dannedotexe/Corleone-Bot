@@ -14,7 +14,7 @@ function corleoneGuild() {
   const roles = new Map([
     [G, { id: G, name: "@everyone", managed: false }],
     ["20000000000000001", { id: "20000000000000001", name: "Leitung", managed: false }],
-    ["20000000000000002", { id: "20000000000000002", name: "| Corleone", managed: false }],
+    ["20000000000000002", { id: "20000000000000002", name: "| Onyx", managed: false }],
     ["20000000000000003", { id: "20000000000000003", name: "Doppelt", managed: false }],
     ["20000000000000004", { id: "20000000000000004", name: "Doppelt", managed: false }],
     ["20000000000000005", { id: "20000000000000005", name: "| 8 - Leaderschaft", managed: false }],
@@ -52,8 +52,8 @@ const file = {
   texts: { TEXTS_APPLICATION: JSON.stringify({ color: "#123456", title: "Komm zu Nexus", buttonApply: "🤝  Bei den Gambinos bewerben" }) },
 };
 
-test("Nexus-Namen werden in Texten durch Corleone ersetzt", () => {
-  assert.equal(renameFamily("NEXUS  •  Willkommen bei Nexus und den Gambinos"), "CORLEONE  •  Willkommen bei Corleone und den Corleone");
+test("Nexus-Namen werden in Texten durch Onyx ersetzt", () => {
+  assert.equal(renameFamily("NEXUS  •  Willkommen bei Nexus und den Gambinos"), "ONYX  •  Willkommen bei Onyx und den Onyx");
 });
 
 test("Einstellungs-Import: per Name aufgelöst, Unklares nur gelistet, Geld in Cent korrekt, Farben bleiben", async () => {
@@ -63,15 +63,15 @@ test("Einstellungs-Import: per Name aufgelöst, Unklares nur gelistet, Geld in C
   assert.equal(byKey.CHANNEL_WELCOME.value, "60000000000000005", "gleicher Name – Kategorie entscheidet");
   assert.equal(byKey.CHANNEL_TICKET_CATEGORY.value, "60000000000000007");
   assert.equal(byKey.CHANNEL_TASK_FORUM.value, "60000000000000006");
-  assert.deepEqual(byKey.ROLE_MEMBERS.value, ["20000000000000002"], "„| Nexus“ → „| Corleone“");
+  assert.deepEqual(byKey.ROLE_MEMBERS.value, ["20000000000000002"], "„| Nexus“ → „| Onyx“");
   assert.equal(byKey.ROLE_STAFF, undefined, "doppelte Rolle wird nicht geraten");
   assert.deepEqual(byKey.RANK_ROLES_JSON.value, [{ label: "Rang 8", roleId: "20000000000000005" }]);
   assert.equal(byKey.PAYOUT_MINIMUM_CENTS.value, "500000.00");
   assert.equal(byKey.ACCOUNT_EXCLUDED_USERS, undefined);
-  assert.deepEqual(byKey.TICKET_CATEGORIES_JSON.value, [{ id: "support", label: "Corleone Support", roleIds: [] }]);
+  assert.deepEqual(byKey.TICKET_CATEGORIES_JSON.value, [{ id: "support", label: "Onyx Support", roleIds: [] }]);
   const reasons = resolved.missing.map(m => `${m.key}: ${m.reason}`).join("\n");
   for (const expected of [/CHANNEL_TICKET_LOG: „gibt-es-nicht“ nicht gefunden/, /ROLE_STAFF: Rolle „Doppelt“ gibt es mehrfach/, /Rang 9: Rolle/, /ACCOUNT_EXCLUDED_USERS/, /TICKET_CATEGORIES_JSON: zuständige Rollen/, /GIBT_ES_NICHT/]) assert.match(reasons, expected);
-  assert.deepEqual(resolved.texts, [{ panel: "application", label: "Bewerbungs-Panel", values: { title: "Komm zu Corleone", buttonApply: "🤝  Bei den Corleone bewerben" } }]);
+  assert.deepEqual(resolved.texts, [{ panel: "application", label: "Bewerbungs-Panel", values: { title: "Komm zu Onyx", buttonApply: "🤝  Bei den Onyx bewerben" } }]);
 
   const db = testDb(), config = loadConfig(env);
   const settings = createSettingsService({ db, config, env, guildId: G }); settings.apply();
@@ -81,8 +81,8 @@ test("Einstellungs-Import: per Name aufgelöst, Unklares nur gelistet, Geld in C
   assert.equal(config.PAYOUT_MINIMUM_CENTS, 50000000, "500.000 $ bleiben 500.000 $");
   assert.equal(config.INACTIVITY_DAYS, 21);
   const texts = panelTexts(db, G, "application");
-  assert.equal(texts.title, "Komm zu Corleone");
-  assert.equal(texts.color, "#f2f2f2", "Corleone-Farbe bleibt");
+  assert.equal(texts.title, "Komm zu Onyx");
+  assert.equal(texts.color, "#f2f2f2", "Onyx-Farbe bleibt");
   assert.ok(db.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action='config.changed'").get().n >= 8, "jede Änderung protokolliert");
 });
 

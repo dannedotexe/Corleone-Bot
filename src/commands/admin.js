@@ -81,7 +81,7 @@ export function createAdminCommands({ answer, can, client, config, db, finance, 
         if(!friend)return i.editReply("Die Rolle „| Freund“ konnte nicht angelegt werden – bitte Bot-Rechte (Rollen verwalten) prüfen.");
       }
       const family=i.options.getRole("familienrolle")?.id??(config.ROLE_MEMBERS??[])[0];
-      if(!family)return i.editReply("Bitte bei „familienrolle“ eure Familienrolle (z. B. „| Corleone“) mit angeben – sie ist noch nicht eingestellt.");
+      if(!family)return i.editReply("Bitte bei „familienrolle“ eure Familienrolle (z. B. „| Onyx“) mit angeben – sie ist noch nicht eingestellt.");
       if(friend.managed||friend.id===i.guild.id)return i.editReply("Diese Rolle kann nicht verwendet werden.");
       const ohne=(i.options.getString("ohne")??"").split(",").map(w=>w.trim()).filter(Boolean),exclude=ohne.length?ohne:FRIEND_EXCLUDE_DEFAULT;
       const r=await mirrorFamilyAccess({guild:i.guild,familyRoleId:family,friendRoleId:friend.id,exclude}).catch(error=>({updated:0,excluded:0,failed:[error.message]}));

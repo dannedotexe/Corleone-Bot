@@ -49,3 +49,18 @@ test("Rolle zurückerhalten schließt offene Anfragen automatisch", () => {
   assert.equal(x.closures.pending(x.g).length, 0);
   assert.ok(x.closures.request({ guildId: x.g, userId: x.user, reason: "role_removed", definite: false }));
 });
+
+test("Abgleich beim Start: Ausgetretene und Leute ohne Familienrolle bekommen eine Löschanfrage, nur einmal", async () => {
+  const { createAccountClosureService } = await import("../src/services/account-closures.js");
+  const { createFinance } = await import("../src/services/finance.js");
+  const { testDb } = await import("./helpers.js");
+  const db = testDb(), G = "10000000000000001", FAM = "20000000000000001", finance = createFinance(db);
+  for (const userId of ["30000000000000001", "30000000000000002", "30000000000000003"]) finance.openAccount({ guildId: G, userId, actorId: "a" });
+  const member = roles => ({ roles: { cache: new Set(roles) } });
+  const members = new Map([["30000000000000001", member([FAM])], ["30000000000000002", member([])]]);
+  const closures = createAccountClosureService(db, finance);
+  assert.equal(closures.sweepStale({ guildId: G, members, familyRoleIds: [FAM] }), 2);
+  assert.deepEqual(closures.pending(G).map(r => [r.user_id, r.reason]).sort(), [["30000000000000002", "role_removed"], ["30000000000000003", "left"]]);
+  for (const row of closures.pending(G)) closures.dismiss({ guildId: G, id: row.id, actorId: "a" });
+  assert.equal(closures.sweepStale({ guildId: G, members, familyRoleIds: [FAM] }), 0, "nach „Konto behalten“ nicht erneut fragen");
+});

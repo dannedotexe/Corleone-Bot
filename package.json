@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Corleone All-in-One Discord-Bot für die Grand-RP-Familienverwaltung",
+  "description": "Onyx All-in-One Discord-Bot für die Grand-RP-Familienverwaltung",
   "engines": {
     "node": ">=20.6.0"
   },

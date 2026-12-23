@@ -9,7 +9,7 @@ test("Rang-Namen: umbenennen, fehlenden Rang anlegen, Mehrdeutiges nur melden", 
   role.renamed = [];
   const roles = new Map([[G, { id: G, name: "@everyone", managed: false }],
     ["r10", role("r10", "| 10 - Boss", 10)], ["r9", role("r9", "| 9 - JEFE", 9)], ["r2", role("r2", "| 2 - Proberang", 2)],
-    ["x", { id: "x", name: "Corleone Bot", managed: true }]]);
+    ["x", { id: "x", name: "Onyx Bot", managed: true }]]);
   const guild = { id: G, roles: { fetch: async () => roles, create: async o => { created.push(o); return { id: `n${created.length}`, ...o, setPosition: async () => {} }; } } };
   const config = { RANK_NAMES: ["10=EL PATRON", "9=JEFE", "2=NOVIZIO", "1=CENSORE"], RANK_ROLES_JSON: [] };
   const r = await applyRankNames({ guild, config, actorId: "u" });

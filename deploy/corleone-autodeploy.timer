@@ -1,5 +1,5 @@
 [Unit]
-Description=Check GitHub for Corleone Bot updates
+Description=Check GitHub for Onyx Bot updates
 
 [Timer]
 OnBootSec=2min

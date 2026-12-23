@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ersteinrichtung des Corleone-Bots auf der Oracle-VM – ein Befehl, fragt nur nach den Discord-Werten.
+# Ersteinrichtung des Onyx-Bots auf der Oracle-VM – ein Befehl, fragt nur nach den Discord-Werten.
 #   cd /home/ubuntu && git clone https://github.com/dannedotexe/Corleone-Bot.git && bash Corleone-Bot/deploy/install.sh
 # Fasst nur den eigenen pm2-Prozess „corleone-bot“ an; andere Bots (gambino-bot usw.) bleiben unberührt.
 # Kann gefahrlos erneut ausgeführt werden (vorhandene .env bleibt, Bot wird nur neu gestartet).
@@ -24,11 +24,11 @@ if [[ -f "$ENV_FILE" ]]; then
   echo ".env ist schon vorhanden – wird nicht verändert."
 else
   snowflake() { [[ "$1" =~ ^[0-9]{17,20}$ ]]; }
-  echo "Werte aus dem Discord Developer Portal (Anwendung „Corleone“). Der Token wird nicht angezeigt."
+  echo "Werte aus dem Discord Developer Portal (Anwendung „Onyx“). Der Token wird nicht angezeigt."
   read -r -s -p "Bot-Token: " TOKEN; echo
   [[ ${#TOKEN} -ge 50 && "$TOKEN" != *" "* ]] || fail "Das sieht nicht wie ein Bot-Token aus."
   read -r -p "Application-/Client-ID: " CLIENT_ID; snowflake "$CLIENT_ID" || fail "Client-ID muss eine Zahl mit 17–20 Stellen sein."
-  read -r -p "Server-ID des Corleone-Discords: " GUILD_ID; snowflake "$GUILD_ID" || fail "Server-ID muss eine Zahl mit 17–20 Stellen sein."
+  read -r -p "Server-ID des Onyx-Discords: " GUILD_ID; snowflake "$GUILD_ID" || fail "Server-ID muss eine Zahl mit 17–20 Stellen sein."
   read -r -p "Deine Discord-User-ID (Bot-Owner, Vollzugriff; leer = keine): " OWNER_ID
   [[ -z "$OWNER_ID" ]] || snowflake "$OWNER_ID" || fail "User-ID muss eine Zahl mit 17–20 Stellen sein."
   umask 077

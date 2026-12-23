@@ -1,5 +1,5 @@
 /**
- * Rang-Rollen auf die Familien-Namen bringen (Einstellung RANK_NAMES, „10=EL PATRON,9=JEFE,…“). Rang-Rollen heißen
+ * Rang-Rollen auf die Familien-Namen bringen (Einstellung RANK_NAMES, „8=Management,7=Turf-Leader,…“). Rang-Rollen heißen
  * „| Nummer - Name“; die Nummer bleibt, nur der Name wird ersetzt. Fehlende Ränge werden angelegt (ohne Server-Rechte,
  * direkt unter dem nächsthöheren Rang). Mehrdeutige Fälle (zwei Rollen mit derselben Nummer) werden nur gemeldet.
  */

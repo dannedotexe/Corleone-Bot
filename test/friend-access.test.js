@@ -46,7 +46,7 @@ test("Familienrolle erhalten: Freund-Rolle wird entfernt, ohne Familie bleibt si
   const config = { ROLE_MEMBERS: [FAM] };
   assert.deepEqual(await dropFriendRoleForFamily({ config, member: member([role("f", "| Freund")]) }), []);
   assert.deepEqual(removed, []);
-  const r = await dropFriendRoleForFamily({ config, member: member([role(FAM, "| Corleone"), role("f", "| Freund"), role("x", "Freundeskreis")]) });
+  const r = await dropFriendRoleForFamily({ config, member: member([role(FAM, "| Onyx"), role("f", "| Freund"), role("x", "Freundeskreis")]) });
   assert.equal(r.length, 1);
   assert.deepEqual(removed, ["| Freund"]);
 });

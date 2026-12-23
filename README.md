@@ -1,6 +1,6 @@
-# Corleone Bot
+# Onyx Bot
 
-All-in-One-Discord-Bot für die Corleone-Familie (Grand-RP), gebaut mit discord.js 14 und SQLite (`better-sqlite3`). Secrets stehen nie im Repository: Produktivwerte gehören in die `.env` und die SQLite-Datei auf der Oracle-VM.
+All-in-One-Discord-Bot für die Onyx-Familie (Grand-RP), gebaut mit discord.js 14 und SQLite (`better-sqlite3`). Secrets stehen nie im Repository: Produktivwerte gehören in die `.env` und die SQLite-Datei auf der Oracle-VM.
 
 ## Inhalt
 
@@ -39,7 +39,7 @@ All-in-One-Discord-Bot für die Corleone-Familie (Grand-RP), gebaut mit discord.
 | Moderation | `/timeout` `/untimeout` (Moderation), `/kick` (Staff), `/ban` `/unban` (Leitung) | Immer mit Grund. Die Person bekommt vorher eine DM. Kick und Bann brauchen eine Bestätigung per Button (2 Minuten gültig, nur für die auslösende Person). Selbst-Moderation, Bots und Team-Mitglieder (außer durch die Leitung) sind gesperrt; die Rollen-Hierarchie wird geprüft. Jede Maßnahme landet unveränderlich in der Mitgliederhistorie und im Sanktions-Log. |
 | Willkommen | automatisch in `CHANNEL_WELCOME` | Begrüßt neue Spieler mit Erwähnung, Hinweis und Button zur Verifizierung; optional per DM (`WELCOME_DM_ENABLED`). Texte unter *Panel-Texte → Willkommensnachricht* (Platzhalter `{user}` `{name}` `{server}` `{mitglieder}` `{verifizierung}`). |
 | Status-Seite | Website *Status* | Discord-Verbindung, letztes Update (Version und Zeitpunkt), letztes Backup, Hintergrund-Aufgaben, Datenbankgröße, fehlgeschlagene Log-Zustellungen und offene Konfigurationshinweise. |
-| Import aus Nexus | Website *Einstellungen → Import aus Nexus* (nur Bot-Owner) | **1. Aufbau-Datei** (`nexus-aufbau-….json` aus dem Nexus-Bot, Status → „Server kopieren“): legt Rollen, Kategorien und Channels samt Rechten an, gleiche Namen werden wiederverwendet, nichts gelöscht, läuft im Hintergrund mit Fortschritt, Bestätigung `AUFBAUEN`. **2. Einstellungs-Datei** (`nexus-einstellungen-….json`): Channels/Rollen werden per Name (und Kategorie) zugeordnet, Panel-Texte übernommen („Nexus“ → „Corleone“, Farben bleiben), Nicht-Gefundenes steht in einer Liste statt geraten zu werden; Vorschau, Bestätigung `ÜBERNEHMEN`, alles im Audit-Log. Nicht übernommen: „Ohne Familienkonto“ (Personen) und die zuständigen Rollen der Ticket-Kategorien. |
+| Import aus Nexus | Website *Einstellungen → Import aus Nexus* (nur Bot-Owner) | **1. Aufbau-Datei** (`nexus-aufbau-….json` aus dem Nexus-Bot, Status → „Server kopieren“): legt Rollen, Kategorien und Channels samt Rechten an, gleiche Namen werden wiederverwendet, nichts gelöscht, läuft im Hintergrund mit Fortschritt, Bestätigung `AUFBAUEN`. **2. Einstellungs-Datei** (`nexus-einstellungen-….json`): Channels/Rollen werden per Name (und Kategorie) zugeordnet, Panel-Texte übernommen („Nexus“ → „Onyx“, Farben bleiben), Nicht-Gefundenes steht in einer Liste statt geraten zu werden; Vorschau, Bestätigung `ÜBERNEHMEN`, alles im Audit-Log. Nicht übernommen: „Ohne Familienkonto“ (Personen) und die zuständigen Rollen der Ticket-Kategorien. |
 | Testdaten zurücksetzen | Website *Einstellungen → Gefahrenzone* (nur Leitung) | Löscht wählbar Konten, Buchungen, Auszahlungen, Sanktionen, Verwarnungen, Moderation, Tickets, Anträge, Events, Giveaways, Abmeldungen, Statistik und Protokoll (Verifizierungen nur auf Wunsch). Channels, Rollen, Panel-Texte, Panels und Aktivitäten-Vorlagen bleiben. Vorher wird automatisch ein Backup `corleone-vor-reset-….sqlite` angelegt; zur Bestätigung muss `ZURÜCKSETZEN` eingetippt werden. Nachrichten in Discord (alte Event-Karten, Ticket-Channels) werden nicht gelöscht. |
 | Abstimmungen | `/umfrage erstellen \| beenden`, Website *Abstimmungen* | Frage mit 2–10 Antworten als Buttons in `CHANNEL_POLLS` (oder gewähltem Channel). Eine Stimme pro Person, bis zum Ende änderbar oder zurückziehbar. Optional anonym (niemand sieht, wer was gewählt hat), Zwischenstand verdeckt oder nur für eine Rolle. Läuft 5 Minuten bis 30 Tage; am Ende werden die Buttons entfernt und das Ergebnis automatisch gepostet. |
 | Excel-Export | Website: Buttons „Excel …“ in Familienkonto, Sanktionen, Events, Mitglieder, Aktivität, Abstimmungen | Echte .xlsx-Dateien (ohne Zusatzbibliothek erzeugt): Kontostände, Buchungen, Sanktionen, Verwarnungen, Event-Teilnahmen, Mitglieder, Abmeldungen, Abstimmungsergebnisse. Discord-IDs als Text (keine 6,27E+17), Beträge als Zahlen im $-Format, Datum als Excel-Datum in Server-Zeit, Kopfzeile mit Filter und fixiert, passende Spaltenbreiten. Texte werden nie als Formel ausgeführt. Nur mit passendem Recht; jeder Export wird protokolliert. |
@@ -58,7 +58,7 @@ Alle relevanten Aktionen landen in `audit_logs` (Actor, Ziel, Aktion, Details, Z
 
 ## Familienkonto und Sanktionsverrechnung
 
-**Fachliche Bedeutung:** Das Corleone-Familienguthaben (`accounts.balance_cents`) ist der Betrag, den die Familie einem Mitglied für Grand-RP-Events oder Familienaktivitäten schuldet und noch nicht ausgezahlt hat. Es ist keine Discord-Spielwährung und wird mit keiner Community-Economy verrechnet. Alle Beträge sind Ganzzahlen in Cent; Eingaben erfolgen in Dollar, z. B. `2500000` oder `12,50`.
+**Fachliche Bedeutung:** Das Onyx-Familienguthaben (`accounts.balance_cents`) ist der Betrag, den die Familie einem Mitglied für Grand-RP-Events oder Familienaktivitäten schuldet und noch nicht ausgezahlt hat. Es ist keine Discord-Spielwährung und wird mit keiner Community-Economy verrechnet. Alle Beträge sind Ganzzahlen in Cent; Eingaben erfolgen in Dollar, z. B. `2500000` oder `12,50`.
 
 | Feld | Bedeutung |
 | --- | --- |
@@ -82,7 +82,7 @@ Ablauf einer Auszahlung (`/konto auszahlen`):
 
 ## Channels und ihre Funktionen
 
-Jede Funktion hat einen eigenen, einstellbaren Channel (Website → *Einstellungen* → *Channels* oder `/einstellungen kanal`). Empfohlene Zuordnung zum Corleone-Layout:
+Jede Funktion hat einen eigenen, einstellbaren Channel (Website → *Einstellungen* → *Channels* oder `/einstellungen kanal`). Empfohlene Zuordnung zum Onyx-Layout:
 
 | Funktion | Einstellung | Empfohlen | Sichtbarkeit |
 | --- | --- | --- | --- |
@@ -257,7 +257,7 @@ Node: Der Code läuft ab Node 20.6. Node 20 ist aber End-of-Life, ein Upgrade au
 
 ## Datenbank, Migrationen und Backups
 
-- Beim Start laufen versionierte Migrationen (`MIGRATIONS` in `src/database.js`), jede in einer Transaktion und mit Name und Zeitpunkt in `schema_migrations` festgehalten. Sie sind idempotent. Version 1 ist das vollständige Corleone-Basisschema (frische Datenbank, keine Altlasten aus anderen Installationen). Neue Schemaänderungen kommen immer als neue Version hinzu.
+- Beim Start laufen versionierte Migrationen (`MIGRATIONS` in `src/database.js`), jede in einer Transaktion und mit Name und Zeitpunkt in `schema_migrations` festgehalten. Sie sind idempotent. Version 1 ist das vollständige Onyx-Basisschema (frische Datenbank, keine Altlasten aus anderen Installationen). Neue Schemaänderungen kommen immer als neue Version hinzu.
 - Schema: Konten, Transaktionen, Sanktionen, Sanktionsänderungen, Auszahlungs-Allocations, Erstattungen, Verwarnungen, Tickets und Transkripte, Events, Teilnehmer, Erinnerungen, Anträge, Notizen, Rollenvergaben, Giveaways und Teilnahmen, Audit-Logs und deren Zustellstatus, AutoMod-Aktionen, Mitgliederstatistik, Guild-Einstellungen. Dazu Fremdschlüssel, Unique-Constraints und Indizes.
 - **Backup:** `npm run backup` erstellt eine konsistente Online-Kopie (SQLite-Backup-API, auch bei laufendem Bot), prüft deren Integrität und behält die letzten `BACKUP_KEEP` Dateien in `BACKUP_DIR` (Rechte 600). Täglich per Cron, z. B. `crontab -e` → `15 4 * * * cd /home/ubuntu/Corleone-Bot && npm run --silent backup >> $HOME/corleone-backup.log 2>&1`. Backups zusätzlich auf ein separates, zugriffsgeschütztes Ziel kopieren, denn Transkripte und Finanzdaten sind vertraulich.
 - **Wiederherstellung:** `pm2 stop corleone-bot`; die aktuelle `data/corleone.sqlite` samt `-wal`/`-shm` beiseitelegen; die Backup-Datei als `data/corleone.sqlite` kopieren; `pm2 start corleone-bot`. Am besten vorher mit einer Kopie testen.

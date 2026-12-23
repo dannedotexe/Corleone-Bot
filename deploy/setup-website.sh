@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Schaltet die Corleone-Website ein: fragt nur das Client-Secret ab (verdeckt), erzeugt das Sitzungs-Geheimnis,
+# Schaltet die Onyx-Website ein: fragt nur das Client-Secret ab (verdeckt), erzeugt das Sitzungs-Geheimnis,
 # trägt alles in die .env ein und richtet danach HTTPS über deploy/setup-https.sh ein.
-#   bash ~/Corleone-Bot/deploy/setup-website.sh            (Adresse: corleone.<IP>.sslip.io)
+#   bash ~/Corleone-Bot/deploy/setup-website.sh            (Adresse: onyx.<IP>.sslip.io)
 #   bash ~/Corleone-Bot/deploy/setup-website.sh <domain>   (eigene Domain)
 set -euo pipefail
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -12,11 +12,11 @@ DOMAIN="${1:-}"
 if [[ -z "$DOMAIN" ]]; then
   IP="$(curl -fsS --max-time 10 https://api.ipify.org || true)"
   [[ "$IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Öffentliche IP nicht ermittelbar – bitte Domain angeben." >&2; exit 1; }
-  DOMAIN="corleone.${IP//./-}.sslip.io"
+  DOMAIN="onyx.${IP//./-}.sslip.io"
 fi
 echo "Adresse der Website: https://$DOMAIN"
 echo
-echo "Discord Developer Portal → Anwendung „Corleone“ → OAuth2:"
+echo "Discord Developer Portal → Anwendung „Onyx“ → OAuth2:"
 echo "  1. Bei „Redirects“ eintragen und speichern:  https://$DOMAIN/oauth/callback"
 echo "  2. „Client Secret“ → „Reset Secret“ → kopieren."
 read -r -s -p "Client Secret einfügen (wird nicht angezeigt): " SECRET; echo

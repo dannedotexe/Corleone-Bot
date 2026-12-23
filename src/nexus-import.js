@@ -19,11 +19,11 @@ export const SETTINGS_CONFIRM_WORD = "ÜBERNEHMEN";
 // Personenbezogen bzw. nur auf dem Nexus-Server sinnvoll – nie übernehmen.
 const SKIP_KEYS = new Map([["ACCOUNT_EXCLUDED_USERS", "enthält Personen vom Nexus-Server – bitte selbst eintragen"]]);
 
-/** Nexus/Gambino-Namen in Texten durch Corleone ersetzen (Groß-/Kleinschreibung bleibt erhalten). */
+/** Nexus/Gambino-Namen in Texten durch Onyx ersetzen (Groß-/Kleinschreibung bleibt erhalten). */
 export function renameFamily(text) {
   return String(text ?? "")
-    .replace(/GAMBINOS?|NEXUS/g, "CORLEONE")
-    .replace(/Gambinos?|Nexus/g, "Corleone")
+    .replace(/GAMBINOS?|NEXUS/g, "ONYX")
+    .replace(/Gambinos?|Nexus/g, "Onyx")
     .replace(/gambinos?|nexus/g, "corleone");
 }
 
@@ -72,7 +72,7 @@ function panelForTextKey(key) {
 
 /**
  * Löst die Einstellungs-Datei gegen den eigenen Server auf. Ergebnis: changes (übernehmbar, mit Website-Wert),
- * missing (nicht eindeutig gefunden / bewusst ausgelassen) und texts (Panel-Texte, Farben bleiben Corleone).
+ * missing (nicht eindeutig gefunden / bewusst ausgelassen) und texts (Panel-Texte, Farben bleiben Onyx).
  */
 export async function resolveSettingsImport({ data, guild }) {
   validateSettingsFile(data);
@@ -96,7 +96,7 @@ export async function resolveSettingsImport({ data, guild }) {
 
   for (const [key, entry] of Object.entries(data.settings)) {
     const def = SETTINGS.find(s => s.key === key);
-    if (!def) { missing.push({ key, label: key, reason: "gibt es im Corleone-Bot nicht" }); continue; }
+    if (!def) { missing.push({ key, label: key, reason: "gibt es im Onyx-Bot nicht" }); continue; }
     if (SKIP_KEYS.has(key)) { missing.push({ key, label: def.label, reason: SKIP_KEYS.get(key) }); continue; }
     const add = (value, display) => changes.push({ key, label: def.label, value, display });
     if (["channel", "category", "forum"].includes(def.type)) {
@@ -109,7 +109,7 @@ export async function resolveSettingsImport({ data, guild }) {
       hits.filter(h => h.error).forEach(h => missing.push({ key, label: def.label, reason: h.error }));
       if (found.length) add(found.map(h => h.id), found.map(h => h.label).join(", "));
     } else if (def.type === "roles") {
-      // Erst der Originalname, sonst umbenannt (z. B. „| Nexus“ → „| Corleone“).
+      // Erst der Originalname, sonst umbenannt (z. B. „| Nexus“ → „| Onyx“).
       const hits = (Array.isArray(entry?.roles) ? entry.roles : []).map(name => { const hit = findRole(name); return hit.id ? hit : findRole(renameFamily(name)).id ? findRole(renameFamily(name)) : hit; });
       const found = hits.filter(h => h.id);
       hits.filter(h => h.error).forEach(h => missing.push({ key, label: def.label, reason: h.error }));
@@ -147,7 +147,7 @@ export async function resolveSettingsImport({ data, guild }) {
     try { values = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { continue; }
     if (!values || typeof values !== "object") continue;
     const fields = PANEL_TEXTS[panel].fields;
-    // Farben bleiben beim Corleone-Design; Texte werden umbenannt.
+    // Farben bleiben beim Onyx-Design; Texte werden umbenannt.
     const cleaned = Object.fromEntries(Object.entries(values).filter(([field, v]) => fields[field] && fields[field].type !== "color" && typeof v === "string").map(([field, v]) => [field, renameFamily(v)]));
     if (Object.keys(cleaned).length) texts.push({ panel, label: PANEL_TEXTS[panel].label, values: cleaned });
   }

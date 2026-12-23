@@ -7,7 +7,7 @@ import { createTaskService } from "../src/services/tasks.js";
 
 const G = "10000000000000001", BAD = "30000000000000666", OK = "30000000000000001";
 function member(id, sink) {
-  return { id, displayName: id, user: { tag: id }, guild: { id: G, ownerId: "1", name: "Corleone", members: { ban: async (uid, o) => sink.push(["ban", uid, o.reason]), fetch: async () => member(id, sink) } }, send: async () => {}, kick: async r => sink.push(["kick", id, r]) };
+  return { id, displayName: id, user: { tag: id }, guild: { id: G, ownerId: "1", name: "Onyx", members: { ban: async (uid, o) => sink.push(["ban", uid, o.reason]), fetch: async () => member(id, sink) } }, send: async () => {}, kick: async r => sink.push(["kick", id, r]) };
 }
 
 test("Blacklist: nur über IDs, Pflichtangaben geprüft, doppelt abgelehnt", () => {
