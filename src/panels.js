@@ -11,6 +11,8 @@ import { SANCTION_LIST_SETTING_KEY, buildSanctionList } from "./sanction-list.js
 import { createActivityService } from "./services/activity.js";
 import { createAbsenceService } from "./services/absences.js";
 import { SUGGESTION_PANEL_KEY, buildSuggestionPanelPayload } from "./suggestions.js";
+import { RANK_REQUEST_PANEL_KEY, rankRequestPanel } from "./rank-requests.js";
+import { RANK_ROSTER_PANEL_KEY, rankRosterPayload } from "./rank-roster.js";
 
 /** Dauerhafte Panels: Channel-Einstellung -> gespeicherte Nachricht -> Inhalt. */
 // Erst beim Aufruf aufgebaut: vermeidet Probleme mit zirkulären Modul-Importen (commands <-> panels).
@@ -26,8 +28,10 @@ const panelDefinitions = () => [
   { channelKey: "CHANNEL_SANCTION_LIST", settingKey: SANCTION_LIST_SETTING_KEY, label: "Sanktionsliste", title: "SANKTIONSLISTE", build: ctx => buildSanctionList({ db: ctx.db, guildId: ctx.config.DISCORD_GUILD_ID, config: ctx.config, texts: panelTexts(ctx.db, ctx.config.DISCORD_GUILD_ID, "sanctionList") }) },
   { channelKey: "CHANNEL_BOT_SUGGESTIONS", settingKey: SUGGESTION_PANEL_KEY, label: "Bot-Vorschläge-Panel", marker: "sug:new:idea", title: "BOT-VORSCHLÄGE", build: () => buildSuggestionPanelPayload() },
   { channelKey: "CHANNEL_LEADERBOARD", settingKey: LEADERBOARD_SETTING_KEY, label: "Rangliste", title: "RANGLISTE", build: ctx => buildLeaderboard({ activity: createActivityService(ctx.db), guildId: ctx.config.DISCORD_GUILD_ID, timezone: ctx.config.TIMEZONE, texts: panelTexts(ctx.db, ctx.config.DISCORD_GUILD_ID, "leaderboard") }) },
+  { channelKey: "CHANNEL_RANK_REQUEST", settingKey: RANK_REQUEST_PANEL_KEY, label: "Rang-Anfrage-Panel", marker: "rankreq:open", build: () => rankRequestPanel() },
+  { channelKey: "CHANNEL_RANK_ROSTER", settingKey: RANK_ROSTER_PANEL_KEY, label: "Rang-Übersicht", title: "RÄNGE", build: ctx => rankRosterPayload(ctx) },
 ];
-export const PANEL_CHANNEL_KEYS = ["CHANNEL_ACCOUNT_PANEL", "CHANNEL_WEBSITE_PANEL", "CHANNEL_VERIFICATION_PANEL", "CHANNEL_TICKET_PANEL", "CHANNEL_APPLICATION_PANEL", "CHANNEL_STAFF_DASHBOARD", "CHANNEL_ACTIVITY_BOARD", "CHANNEL_LEADERBOARD", "CHANNEL_ABSENCES", "CHANNEL_SANCTION_LIST", "CHANNEL_BOT_SUGGESTIONS"];
+export const PANEL_CHANNEL_KEYS = ["CHANNEL_RANK_REQUEST", "CHANNEL_RANK_ROSTER", "CHANNEL_ACCOUNT_PANEL", "CHANNEL_WEBSITE_PANEL", "CHANNEL_VERIFICATION_PANEL", "CHANNEL_TICKET_PANEL", "CHANNEL_APPLICATION_PANEL", "CHANNEL_STAFF_DASHBOARD", "CHANNEL_ACTIVITY_BOARD", "CHANNEL_LEADERBOARD", "CHANNEL_ABSENCES", "CHANNEL_SANCTION_LIST", "CHANNEL_BOT_SUGGESTIONS"];
 
 /**
  * Stellt sicher, dass jedes Panel genau einmal im eingestellten Channel steht. Gepostet wird nur, wenn noch keines
@@ -49,7 +53,7 @@ export async function ensurePanels({ db, client, config, series, only = null }) 
     const [storedChannel, storedMessage] = (getSetting(db, guildId, panel.settingKey) ?? "").split(":");
     const channel = await client.channels.fetch(channelId).catch(() => null);
     if (!channel?.isTextBased?.()) { results.push({ panel: panel.label, status: "channel_unavailable" }); continue; }
-    const payload = panel.build({ db, config, series });
+    const payload = panel.build({ db, config, series, client });
     if (!payload) { results.push({ panel: panel.label, status: "not_ready" }); continue; }
     if (storedChannel === channelId && storedMessage) {
       let gone = false;

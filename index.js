@@ -26,6 +26,9 @@ import { guardBotOnlyRoles } from "./src/role-guard.js";
 import { guardRankChanges } from "./src/rank-guard.js";
 import { dropFriendRoleForFamily } from "./src/friend-access.js";
 import { checkJoin, handleBlacklistCheck } from "./src/blacklist.js";
+import { dropLeftRequests, dropRequestOnLeave, sweepClosedRequests } from "./src/rank-requests.js";
+import { scheduleRankRoster } from "./src/rank-roster.js";
+import { rankOfName } from "./src/rank-assign.js";
 
 let config;
 try { config=loadConfig(); }
@@ -53,11 +56,11 @@ client.once(Events.ClientReady,ready=>{
   startScheduler({db,client,config,series});
   void adoptNamedDefaults();
   // Alle Mitglieder in den Cache laden, damit Rollenwechsel (z. B. neue Familienrolle) zuverlässig erkannt werden.
-  if(config.DISCORD_GUILD_ID)void ready.guilds.fetch(config.DISCORD_GUILD_ID).then(g=>g.members.fetch().then(()=>syncFamilyRoles({config,guild:g})).then(r=>{if(r?.added||r?.failed)console.log(`Familienrolle nachgezogen: ${r.added} vergeben, ${r.failed} fehlgeschlagen.`);})).catch(error=>console.warn("Mitglieder konnten nicht geladen werden:",error.message));
+  if(config.DISCORD_GUILD_ID)void ready.guilds.fetch(config.DISCORD_GUILD_ID).then(g=>g.members.fetch().then(()=>syncFamilyRoles({config,guild:g})).then(r=>{if(r?.added||r?.failed)console.log(`Familienrolle nachgezogen: ${r.added} vergeben, ${r.failed} fehlgeschlagen.`);refreshRankRoster();})).catch(error=>console.warn("Mitglieder konnten nicht geladen werden:",error.message));
 });
 // Leere Einstellungen einmalig nach Channel-/Rollennamen übernehmen (nur bei genau einem Treffer). Gesetzt wird nur, was
 // auf dem konfigurierten Server wirklich existiert und den richtigen Typ hat; jede Übernahme wird protokolliert.
-const ADOPT_NAMES={CHANNEL_WELCOME:/^\W*willkommen$/i,CHANNEL_ABSENCES:/^\W*abmeldungen$/i,CHANNEL_BOT_SUGGESTIONS:/^\W*bot-?vorschl(ä|ae)ge$/i,CHANNEL_WEBSITE_PANEL:/^\W*dashboard$/i,CHANNEL_INVITE_TOURNAMENT:/^\W*invite-?turnier$/i};
+const ADOPT_NAMES={CHANNEL_RANK_REQUEST:/^rang-?vergabe$/i,CHANNEL_RANK_ROSTER:/^(rang-?(übersicht|uebersicht)|r(ä|ae)nge)$/i,CHANNEL_WELCOME:/^\W*willkommen$/i,CHANNEL_ABSENCES:/^\W*abmeldungen$/i,CHANNEL_BOT_SUGGESTIONS:/^\W*bot-?vorschl(ä|ae)ge$/i,CHANNEL_WEBSITE_PANEL:/^\W*dashboard$/i,CHANNEL_INVITE_TOURNAMENT:/^\W*invite-?turnier$/i};
 async function adoptNamedDefaults(){
   // Eigene Onyx-Emojis hochladen bzw. laden, bevor Panels und Karten gebaut werden.
   await syncOnyxEmojis(client,emojiStore).then(n=>{if(n)console.log(`${n} Onyx-Emojis hochgeladen.`);}).catch(error=>console.warn("Onyx-Emojis:",error.message));
@@ -82,7 +85,12 @@ async function adoptNamedDefaults(){
     if(config[key])continue;
     const plain=ch=>String(ch.name).replace(/^[^a-z0-9äöüß]+/i,"");
     const matches=allChannels.filter(ch=>pattern.test(plain(ch)));
-    if(matches.length===1&&adopt(key,matches[0].id,`${{CHANNEL_WELCOME:"Willkommens",CHANNEL_ABSENCES:"Abmeldungs",CHANNEL_BOT_SUGGESTIONS:"Bot-Vorschläge",CHANNEL_WEBSITE_PANEL:"Website-Panel",CHANNEL_INVITE_TOURNAMENT:"Invite-Turnier"}[key]}-Channel (#${matches[0].name})`)&&key!=="CHANNEL_WELCOME")await ensurePanels({db,client,config,series,only:[key]}).catch(()=>{});
+    if(matches.length===1&&adopt(key,matches[0].id,`${{CHANNEL_RANK_REQUEST:"Rang-Vergabe",CHANNEL_RANK_ROSTER:"Rang-Übersicht",CHANNEL_WELCOME:"Willkommens",CHANNEL_ABSENCES:"Abmeldungs",CHANNEL_BOT_SUGGESTIONS:"Bot-Vorschläge",CHANNEL_WEBSITE_PANEL:"Website-Panel",CHANNEL_INVITE_TOURNAMENT:"Invite-Turnier"}[key]}-Channel (#${matches[0].name})`)&&key!=="CHANNEL_WELCOME")await ensurePanels({db,client,config,series,only:[key]}).catch(()=>{});
+  }
+  // Rang-Vergabe: erledigte Anfrage-Karten und Anfragen von Ausgetretenen aufräumen.
+  if(config.CHANNEL_RANK_REQUEST){
+    await sweepClosedRequests({db,client,config}).catch(error=>console.warn("Rang-Anfragen aufräumen:",error.message));
+    await dropLeftRequests({db,guild,config}).then(n=>{if(n)console.log(`${n} Rang-Anfrage(n) von Ausgetretenen entfernt.`);}).catch(error=>console.warn("Rang-Anfragen aufräumen:",error.message));
   }
   if(!config.CHANNEL_VERIFICATION_PANEL){
     const matches=[...(await guild.channels.fetch().catch(()=>new Map())).values()].filter(ch=>ch?.isTextBased?.()&&/neue-spieler/i.test(ch.name));
@@ -204,6 +212,20 @@ client.on(Events.GuildMemberRemove,member=>{
     if(config.DISCORD_GUILD_ID&&member.guild.id!==config.DISCORD_GUILD_ID)return;
     closures.request({guildId:member.guild.id,userId:member.id,reason:"left",actorId:client.user?.id??"system"});
   }catch(error){console.error("Löschanfrage konnte nicht angelegt werden:",error.message);}
+});
+// Rang-Übersicht (CHANNEL_RANK_ROSTER) bei jedem Rangwechsel neu aufbauen, kurz gesammelt.
+function refreshRankRoster(){if(config.CHANNEL_RANK_ROSTER)scheduleRankRoster(()=>ensurePanels({db,client,config,series,only:["CHANNEL_RANK_ROSTER"]}));}
+const rankRoleIds=member=>[...(member?.roles?.cache?.values?.()??[])].filter(r=>rankOfName(r?.name)!=null||(config.RANK_ROLES_JSON??[]).some(x=>x.roleId===r?.id)).map(r=>r.id).sort().join(",");
+client.on(Events.GuildMemberUpdate,(oldMember,member)=>{
+  if(!config.CHANNEL_RANK_ROSTER||member.user?.bot)return;
+  if(config.DISCORD_GUILD_ID&&member.guild.id!==config.DISCORD_GUILD_ID)return;
+  if(oldMember?.partial||rankRoleIds(oldMember)!==rankRoleIds(member))refreshRankRoster();
+});
+client.on(Events.GuildMemberRemove,member=>{
+  if(member.user?.bot)return;
+  if(config.DISCORD_GUILD_ID&&member.guild.id!==config.DISCORD_GUILD_ID)return;
+  refreshRankRoster();
+  void dropRequestOnLeave({db,guild:member.guild,userId:member.id,config}).catch(error=>console.warn("Rang-Anfrage:",error.message));
 });
 // Begrüßung neuer Spieler (Channel CHANNEL_WELCOME, optional DM). Texte über die Website änderbar.
 // Blacklist: gesperrte Personen beim Beitreten sofort kicken/bannen (vor der Begrüßung).

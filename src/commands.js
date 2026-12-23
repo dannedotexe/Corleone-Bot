@@ -12,6 +12,7 @@ import { collectStats } from "./services/stats.js";
 import { CHANNEL_BINDINGS } from "./channel-setup.js";
 import { RankAssignError, assignRank } from "./rank-assign.js";
 import { checkVerified, handleBlacklistInteraction } from "./blacklist.js";
+import { handleRankRequestInteraction } from "./rank-requests.js";
 import { SETTINGS } from "./services/settings.js";
 import { buildPanelPayload, statsEmbed } from "./staff-panel.js";
 import { describeSchedule } from "./services/event-series.js";
@@ -503,7 +504,8 @@ export function createHandler({db,finance,config,client,settings=null,series=nul
   const blacklist=i=>handleBlacklistInteraction({i,db,client:i.client??client,config}).catch(e=>{console.error("Blacklist fehlgeschlagen:",e);return replyError(i,e);});
   const eventManage=i=>handleEventManageInteraction({i,db,client:i.client??client,config}).catch(e=>{console.error("Teilnehmer-Verwaltung fehlgeschlagen:",e);return replyError(i,e);});
   const suggestions=i=>handleSuggestionInteraction({i,db,client:i.client??client,config}).catch(e=>{console.error("Vorschlag fehlgeschlagen:",e);return replyError(i,e);});
-  return {command,autocomplete,button,select,modal,reviewButton,eventButton,attendance,tasks,eventProofs,eventManage,suggestions,blacklist};
+  const rankRequests=i=>handleRankRequestInteraction({i,db,config}).catch(e=>{console.error("Rang-Anfrage fehlgeschlagen:",e);return replyError(i,e);});
+  return {command,autocomplete,button,select,modal,reviewButton,eventButton,attendance,tasks,eventProofs,eventManage,suggestions,blacklist,rankRequests};
 }
 
-export async function handleComponent(i,handlers){if(i.customId?.startsWith("bl:")&&handlers.blacklist)return handlers.blacklist(i);if(i.customId?.startsWith("att:")&&handlers.attendance)return handlers.attendance(i);if(i.customId?.startsWith("task:")&&handlers.tasks)return handlers.tasks(i);if(i.customId?.startsWith("evp:")&&handlers.eventProofs)return handlers.eventProofs(i);if(i.customId?.startsWith("evm:")&&handlers.eventManage)return handlers.eventManage(i);if(i.customId?.startsWith("sug:")&&handlers.suggestions)return handlers.suggestions(i);if(i.isButton()){if(i.customId.startsWith("application:"))return handlers.reviewButton(i);if(i.customId.startsWith("event:"))return handlers.eventButton(i);return handlers.button(i);}if(i.isStringSelectMenu())return handlers.select(i);if(i.isModalSubmit())return handlers.modal(i);}
+export async function handleComponent(i,handlers){if(i.customId?.startsWith("bl:")&&handlers.blacklist)return handlers.blacklist(i);if(i.customId?.startsWith("rankreq:")&&handlers.rankRequests)return handlers.rankRequests(i);if(i.customId?.startsWith("att:")&&handlers.attendance)return handlers.attendance(i);if(i.customId?.startsWith("task:")&&handlers.tasks)return handlers.tasks(i);if(i.customId?.startsWith("evp:")&&handlers.eventProofs)return handlers.eventProofs(i);if(i.customId?.startsWith("evm:")&&handlers.eventManage)return handlers.eventManage(i);if(i.customId?.startsWith("sug:")&&handlers.suggestions)return handlers.suggestions(i);if(i.isButton()){if(i.customId.startsWith("application:"))return handlers.reviewButton(i);if(i.customId.startsWith("event:"))return handlers.eventButton(i);return handlers.button(i);}if(i.isStringSelectMenu())return handlers.select(i);if(i.isModalSubmit())return handlers.modal(i);}

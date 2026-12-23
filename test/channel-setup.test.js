@@ -5,7 +5,7 @@ import { CHANNEL_LAYOUT, bindCreatedChannels, displayCategoryName, displayChanne
 
 test("PDF structure contains the five categories, plus staff rank review and bot log channels",()=>{
   assert.deepEqual(CHANNEL_LAYOUT.map(x=>x.name),["INFORMATION","EVENTS","COMMUNITY","SUPPORT","STAFF"]);
-  assert.equal(CHANNEL_LAYOUT.reduce((n,x)=>n+x.channels.length,0),27);
+  assert.equal(CHANNEL_LAYOUT.reduce((n,x)=>n+x.channels.length,0),29);
   assert.equal(CHANNEL_LAYOUT.find(x=>x.name==="STAFF").channels.some(x=>x.name==="rang-anträge"),true);
   assert.equal(CHANNEL_LAYOUT.find(x=>x.name==="SUPPORT").channels.some(x=>x.name==="bewerbungen"),true);
   assert.equal(CHANNEL_LAYOUT.find(x=>x.name==="STAFF").channels.some(x=>x.name==="bewerbungen"),true);
