@@ -17,7 +17,7 @@ import { ensurePanels } from "./src/panels.js";
 import { currentVersion } from "./src/version.js";
 import { createDashboard } from "./src/dashboard.js";
 import { createTicketService } from "./src/services/tickets.js";
-import { createAccountClosureService } from "./src/services/account-closures.js";
+import { createAccountClosureService, openFamilyAccounts } from "./src/services/account-closures.js";
 import { createActivityService } from "./src/services/activity.js";
 import { sendWelcome } from "./src/welcome.js";
 import { trackRankChange } from "./src/rank-tracking.js";
@@ -217,6 +217,8 @@ client.once(Events.ClientReady,async()=>{
     if(!guild)return;
     const members=await guild.members.fetch();
     const n=closures.sweepStale({guildId:guild.id,members,familyRoleIds:config.ROLE_MEMBERS??[],actorId:client.user?.id??"system"});
+    const opened=await openFamilyAccounts({finance,guild,config,actorId:client.user?.id??"system"}).catch(()=>0);
+    if(opened)console.log(`${opened} Familienkonto/-konten angelegt (Familienmitglieder ohne Konto).`);
     if(n)console.log(`${n} Familienkonto/-konten zur Löschung vorgeschlagen (nicht mehr in der Familie).`);
   }catch(error){console.warn("Konten-Abgleich:",error.message);}
 });

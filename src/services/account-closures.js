@@ -81,3 +81,18 @@ export function createAccountClosureService(db, finance = createFinance(db)) {
 
   return { request, confirm, dismiss, resolveRejoined, pending, get, latest, sweepStale };
 }
+
+/**
+ * Jedes aktuelle Familienmitglied (ROLE_MEMBERS) bekommt ein Konto, falls es noch keins hat (ACCOUNT_AUTO_OPEN_FOR_MEMBERS),
+ * z. B. nach „Konten zurücksetzen“ oder wenn der Bot beim Rollenwechsel aus war. Ausgenommene Personen werden übersprungen.
+ */
+export async function openFamilyAccounts({ finance, guild, config, actorId = "system" }) {
+  const family = config.ROLE_MEMBERS ?? [];
+  if (!config.ACCOUNT_AUTO_OPEN_FOR_MEMBERS || !family.length || !guild) return 0;
+  let opened = 0;
+  for (const member of (await guild.members.fetch()).values()) {
+    if (member.user?.bot || !family.some(id => member.roles.cache.has(id))) continue;
+    try { if (finance.openAccount({ guildId: guild.id, userId: member.id, actorId, note: "Familienmitglied (automatisch)" })?.created) opened++; } catch { /* ausgenommen */ }
+  }
+  return opened;
+}

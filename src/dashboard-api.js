@@ -33,7 +33,7 @@ import { AnnouncementError, createAnnouncementService, deliverAnnouncement, vali
 import { MINUS_REASON, tournamentButtons } from "./invite-tournament.js";
 import { InfoCardError, createInfoCardService, deleteInfoCard, postInfoCard, updateInfoCard, validateInfoCard } from "./info-cards.js";
 import { createRankHistory, rankFor } from "./services/ranks.js";
-import { CLOSURE_REASONS, createAccountClosureService } from "./services/account-closures.js";
+import { CLOSURE_REASONS, createAccountClosureService, openFamilyAccounts } from "./services/account-closures.js";
 import { createAccessLog } from "./services/access-log.js";
 import { createRoleSnapshots, restoreSnapshot, takeSnapshot } from "./role-snapshots.js";
 import { addPresent, afterClose, afterNotPlayed, closeAttendance, markNotPlayed, parseAmount, requestAttendance } from "./attendance.js";
@@ -1103,6 +1103,8 @@ export function createDashboardApi({ db, client, config, settings = null, series
       catch (error) { throw new HttpError(500, `Backup vor dem Zurücksetzen fehlgeschlagen (${error.message}). Es wurde nichts gelöscht.`); }
       let result;
       try { result = resetData(db, { guildId, areas, actorId: member.id, backup }); } catch (error) { throw new HttpError(400, error.message); }
+      // Konten zurückgesetzt: jedes aktuelle Familienmitglied bekommt gleich wieder ein leeres Konto.
+      if (result.areas.includes("finance")) await openFamilyAccounts({ finance, guild: await guild().catch(() => null), config, actorId: member.id }).catch(() => 0);
       // Panels (Staff-Dashboard, Rangliste) zeigen danach sofort die leeren Zahlen.
       await ensurePanels({ db, client, config, series }).catch(() => {});
       const total = Object.values(result.removed).reduce((a, b) => a + b, 0);

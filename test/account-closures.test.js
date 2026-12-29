@@ -64,3 +64,14 @@ test("Abgleich beim Start: Ausgetretene und Leute ohne Familienrolle bekommen ei
   for (const row of closures.pending(G)) closures.dismiss({ guildId: G, id: row.id, actorId: "a" });
   assert.equal(closures.sweepStale({ guildId: G, members, familyRoleIds: [FAM] }), 0, "nach „Konto behalten“ nicht erneut fragen");
 });
+
+test("Familienmitglieder ohne Konto bekommen eines (z. B. nach dem Zurücksetzen), andere nicht", async () => {
+  const { openFamilyAccounts } = await import("../src/services/account-closures.js");
+  const db = testDb(), finance = createFinance(db), FAM = "20000000000000001";
+  const m = (id, roles, bot = false) => [id, { id, user: { bot }, roles: { cache: new Set(roles) } }];
+  const guild = { id: "10000000000000001", members: { fetch: async () => new Map([m("30000000000000001", [FAM]), m("30000000000000002", []), m("30000000000000003", [FAM], true)]) } };
+  const config = { ROLE_MEMBERS: [FAM], ACCOUNT_AUTO_OPEN_FOR_MEMBERS: true };
+  assert.equal(await openFamilyAccounts({ finance, guild, config }), 1);
+  assert.equal(await openFamilyAccounts({ finance, guild, config }), 0, "nicht doppelt");
+  assert.equal(await openFamilyAccounts({ finance, guild, config: { ...config, ACCOUNT_AUTO_OPEN_FOR_MEMBERS: false } }), 0);
+});
