@@ -43,7 +43,6 @@ async function loadMine() {
   $("my-ranks").innerHTML = d.rank.history.map(r => myRow(`${myRankKinds[r.kind] ?? r.kind}: ${escapeHtml(cleanRank(r.from) ?? "—")} → ${escapeHtml(cleanRank(r.to) ?? "—")}`, date(r.created_at))).join("") || empty("Noch keine Rangänderung erfasst.");
   $("my-absences").innerHTML = d.absences.list.map(x => myRow(`${myDay(x.starts_on)} – ${myDay(x.ends_on)}${x.ended_at ? " · beendet" : d.absences.open?.id === x.id ? " · läuft" : ""}`, escapeHtml(x.reason))).join("") || empty("Keine Abmeldungen.");
   renderMyBoard();
-  window.loadCalendar?.("my").catch(() => {});
 }
 /** Ganze Auszahlungsliste von oben bis unten; die eigene Zeile ist markiert. */
 function renderMyPayoutList(d) {

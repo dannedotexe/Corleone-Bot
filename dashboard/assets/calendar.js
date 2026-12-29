@@ -36,7 +36,8 @@ $("kills-period").addEventListener("change", () => calState.kills && renderKills
 
 // Events-Tab um Kalender und Kill-Bestenliste ergänzen.
 const loadEventsBase = loaders.events;
-loaders.events = async () => { await loadEventsBase(); await Promise.all([loadCalendar("events"), loadKills()]).catch(error => notify(error.message, "error")); };
+// Wochenkalender entfernt (Wunsch der Leitung: zu unübersichtlich) – nur noch Liste und Kill-Bestenliste.
+loaders.events = async () => { await loadEventsBase(); await loadKills().catch(error => notify(error.message, "error")); };
 Object.assign(actions, {
   "cal-prev": ({ target = "events" }) => { calState.offset[target]--; return loadCalendar(target); },
   "cal-next": ({ target = "events" }) => { calState.offset[target]++; return loadCalendar(target); },

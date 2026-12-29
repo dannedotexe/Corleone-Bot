@@ -7,6 +7,9 @@ const evlogDayLabel = day => day === evlogState.today ? "Heute" : day === evlogS
 
 async function loadEventLogs(day = evlogState.day) {
   const data = await api(`/api/event-logs${day ? `?day=${day}` : ""}`);
+  // Event-Logbücher aus (keine Fotos der Mitglieder): Bereich ausblenden.
+  $("evlogs-panel").hidden = !data.enabled;
+  if (!data.enabled) return;
   Object.assign(evlogState, { data, day: data.day, today: data.today });
   const total = data.events.reduce((s, e) => s + e.proofs.length, 0) + data.unassigned.length;
   $("evlogs-title").textContent = `📸 Event-Logs · ${evlogDayLabel(data.day)}`;

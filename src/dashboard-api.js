@@ -527,7 +527,7 @@ export function createDashboardApi({ db, client, config, settings = null, series
       need(member, "events", "Event-Team- oder Leitungsrolle");
       const day = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("day") ?? "") ? url.searchParams.get("day") : today();
       const data = eventLogDay(db, { guildId, day, timezone: config.TIMEZONE });
-      return withNames({ ...data, today: today() }, [...data.events.flatMap(e => [...e.proofs.map(p => p.userId), ...e.missing]), ...data.unassigned.map(p => p.userId)]);
+      return withNames({ ...data, today: today(), enabled: Boolean(config.CHANNEL_EVENT_FORUM) }, [...data.events.flatMap(e => [...e.proofs.map(p => p.userId), ...e.missing]), ...data.unassigned.map(p => p.userId)]);
     }],
     // Bilder eines Event-Logs – Links frisch aus Discord, da sie ablaufen.
     [/^\/api\/event-logs\/(\d{17,20})$/, async (member, url, [, messageId]) => {
