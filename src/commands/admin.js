@@ -1,4 +1,5 @@
 import { lockNicknamePermissions } from "../nickname-lock.js";
+import { cleanupCommand } from "../server-cleanup.js";
 import { CHANNEL_BINDINGS } from "../channel-setup.js";
 import { ChannelType, MessageFlags } from "discord.js";
 import { PANEL_CHANNEL_KEYS, ensurePanels, panelList } from "../panels.js";
@@ -98,6 +99,7 @@ export function createAdminCommands({ answer, can, client, config, db, finance, 
       audit(db,g,u,"ranks.renamed",null,{renamed:r.renamed,created:r.created});
       return i.editReply(presentInteractionPayload({embeds:[embed("🎖️ Rang-Rollen",`${r.lines.join("\n")}\n\nNamen ändern: Website → Einstellungen → Bewerbungen & Ränge → „Rang-Namen“.`.slice(0,4000))]}));
     }
+    if(sub==="aufraeumen"){if(!i.guild)return respond(i,"Nur auf dem Server möglich.");return cleanupCommand(i,config);}
     if(sub==="panels"){
       // Alle Panels in ihre eingestellten Channels senden bzw. aktualisieren (nie doppelt, siehe ensurePanels).
       await i.deferReply({flags:MessageFlags.Ephemeral});

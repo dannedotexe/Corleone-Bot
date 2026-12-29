@@ -51,6 +51,7 @@ import { createModerationCommands } from "./commands/moderation.js";
 import { createAbsenceCommands } from "./commands/absences.js";
 import { createWarningCommands } from "./commands/warnings.js";
 import { cardCommand } from "./commands/cards.js";
+import { handleCleanupInteraction } from "./server-cleanup.js";
 import { clothingColor } from "./clothing-card.js";
 import { famColorReply } from "./property-card.js";
 import { rankOfName } from "./rank-assign.js";
@@ -517,7 +518,8 @@ export function createHandler({db,finance,config,client,settings=null,series=nul
   const rankRequests=i=>handleRankRequestInteraction({i,db,config}).catch(e=>{console.error("Rang-Anfrage fehlgeschlagen:",e);return replyError(i,e);});
   // Kleidungs-Karte: „HEX/RGB kopieren“ schickt nur den Farbcode (nur für die Person sichtbar).
   const famColor=i=>i.reply({content:famColorReply(i.customId,clothingColor(config)),flags:MessageFlags.Ephemeral}).catch(()=>{});
-  return {command,autocomplete,button,select,modal,reviewButton,eventButton,attendance,tasks,eventProofs,eventManage,suggestions,blacklist,rankRequests,famColor};
+  const cleanup=i=>handleCleanupInteraction({i,db,config}).catch(e=>{console.error("Aufräumen fehlgeschlagen:",e);return replyError(i,e);});
+  return {command,autocomplete,button,select,modal,reviewButton,eventButton,attendance,tasks,eventProofs,eventManage,suggestions,blacklist,rankRequests,famColor,cleanup};
 }
 
-export async function handleComponent(i,handlers){if(i.customId?.startsWith("famcolor:")&&handlers.famColor)return handlers.famColor(i);if(i.customId?.startsWith("bl:")&&handlers.blacklist)return handlers.blacklist(i);if(i.customId?.startsWith("rankreq:")&&handlers.rankRequests)return handlers.rankRequests(i);if(i.customId?.startsWith("att:")&&handlers.attendance)return handlers.attendance(i);if(i.customId?.startsWith("task:")&&handlers.tasks)return handlers.tasks(i);if(i.customId?.startsWith("evp:")&&handlers.eventProofs)return handlers.eventProofs(i);if(i.customId?.startsWith("evm:")&&handlers.eventManage)return handlers.eventManage(i);if(i.customId?.startsWith("sug:")&&handlers.suggestions)return handlers.suggestions(i);if(i.isButton()){if(i.customId.startsWith("application:"))return handlers.reviewButton(i);if(i.customId.startsWith("event:"))return handlers.eventButton(i);return handlers.button(i);}if(i.isStringSelectMenu())return handlers.select(i);if(i.isModalSubmit())return handlers.modal(i);}
+export async function handleComponent(i,handlers){if(i.customId?.startsWith("cleanup:")&&handlers.cleanup)return handlers.cleanup(i);if(i.customId?.startsWith("famcolor:")&&handlers.famColor)return handlers.famColor(i);if(i.customId?.startsWith("bl:")&&handlers.blacklist)return handlers.blacklist(i);if(i.customId?.startsWith("rankreq:")&&handlers.rankRequests)return handlers.rankRequests(i);if(i.customId?.startsWith("att:")&&handlers.attendance)return handlers.attendance(i);if(i.customId?.startsWith("task:")&&handlers.tasks)return handlers.tasks(i);if(i.customId?.startsWith("evp:")&&handlers.eventProofs)return handlers.eventProofs(i);if(i.customId?.startsWith("evm:")&&handlers.eventManage)return handlers.eventManage(i);if(i.customId?.startsWith("sug:")&&handlers.suggestions)return handlers.suggestions(i);if(i.isButton()){if(i.customId.startsWith("application:"))return handlers.reviewButton(i);if(i.customId.startsWith("event:"))return handlers.eventButton(i);return handlers.button(i);}if(i.isStringSelectMenu())return handlers.select(i);if(i.isModalSubmit())return handlers.modal(i);}
