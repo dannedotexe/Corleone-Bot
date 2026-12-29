@@ -135,7 +135,7 @@ export function announcementPayload({ event, texts, link, pingRoles = [], state 
 }
 
 // Familien-Banner von der eigenen Website (nur wenn sie öffentlich per https läuft).
-const bannerUrl = config => (/^https:\/\//.test(config.DASHBOARD_PUBLIC_URL ?? "") ? `${config.DASHBOARD_PUBLIC_URL.replace(/\/$/, "")}/assets/kovac-banner.gif?v=2` : null);
+const bannerUrl = config => (/^https:\/\//.test(config.DASHBOARD_PUBLIC_URL ?? "") ? `${config.DASHBOARD_PUBLIC_URL.replace(/\/$/, "")}/assets/kovac-banner.gif?v=3` : null);
 const getChannel = (client, id) => (id && client.channels?.fetch ? client.channels.fetch(id).catch(() => null) : Promise.resolve(null));
 const messageLink = (guildId, channelId, messageId) => `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
 async function fetchMessage(client, channelId, messageId) {
