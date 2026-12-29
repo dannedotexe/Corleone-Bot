@@ -1,3 +1,4 @@
+import { lockNicknamePermissions } from "../nickname-lock.js";
 import { CHANNEL_BINDINGS } from "../channel-setup.js";
 import { ChannelType, MessageFlags } from "discord.js";
 import { PANEL_CHANNEL_KEYS, ensurePanels, panelList } from "../panels.js";
@@ -67,6 +68,8 @@ export function createAdminCommands({ answer, can, client, config, db, finance, 
       set("ROLE_FINANCE",finance,"Finanzen – Auszahlungen & Gutschriften (Rang 9+ zusätzlich über Leitung)");
       lines.push("","🎖️ **Ränge vergeben** (/rang): "+(config.RANK_ASSIGN_LIMITS??[]).map(e=>{const [a,b]=e.split("=").map(x=>x.trim());return `Rang ${a} → bis ${b}`;}).join(" · "));
       lines.push("👥 **Rang 1–5:** sehen und nutzen alles, was die Familie darf (Channel-Rechte der Rollen).");
+      // Namen nur über die Verifizierung: „Nickname ändern/verwalten“ bei Rollen unter dem Bot entziehen (Admins ausgenommen).
+      if(config.NICKNAME_LOCK){const locked=await lockNicknamePermissions(i.guild).catch(error=>{lines.push(`⚠️ Namens-Rechte nicht geändert: ${error.message}`);return null;});if(locked)lines.push(`🔒 **Namen nur über die Verifizierung:** ${locked.length?`„Nickname ändern“ entfernt bei ${locked.map(n=>`„${n}“`).join(", ")}`:"keine Rolle durfte den Namen selbst ändern"}.`);}
       audit(db,g,u,"config.rank_rights",null,{leaders:leaders.length,finance:finance.length});
       return i.editReply(presentInteractionPayload({embeds:[embed("🔐 Rang-Rechte",lines.join("\n").slice(0,4000))]}));
     }

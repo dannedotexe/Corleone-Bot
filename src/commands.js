@@ -50,6 +50,10 @@ import { createPollCommands } from "./commands/polls.js";
 import { createModerationCommands } from "./commands/moderation.js";
 import { createAbsenceCommands } from "./commands/absences.js";
 import { createWarningCommands } from "./commands/warnings.js";
+import { cardCommand } from "./commands/cards.js";
+import { clothingColor } from "./clothing-card.js";
+import { famColorReply } from "./property-card.js";
+import { rankOfName } from "./rank-assign.js";
 export { ticketCard, ticketClosedCard, ticketActions, ticketClosedActions, applicationQuestions, buildApplicationPanelPayload, buildAccountPanelPayload, buildVerificationPanelPayload, buildAbsencePanelPayload, buildTicketPanelPayload, buildApplicationReviewPayload, applicationReviewComponents, giveawayButtons, giveawayCard, fetchTranscript, payoutListPayload, parseEventDate, eventButtons, eventEmbed, applicationReviewChannelKey } from "./commands/builders.js";
 export { buildCommands } from "./commands/definitions.js";
 
@@ -140,7 +144,7 @@ export function createHandler({db,finance,config,client,settings=null,series=nul
         {name:"🛡️ Moderation",value:"`/timeout` `/untimeout` (Moderation) · `/kick` (Staff) · `/ban` `/unban` (Leitung) – mit Grund, DM und Eintrag in der Mitgliederhistorie"},
         {name:"📝 Verwarnungen",value:"`/warn` Mitglied verwarnen (DM, ohne Geldabzug)\n`/warnings` eigene bzw. fremde Verwarnungen ansehen\n`/unwarn` Verwarnung zurücknehmen"},
         {name:"🎫 Support",value:"`/ticket` Ticket-Panel, Übernahme, Schließen und Wiederöffnen"},
-        {name:"📅 Familie",value:"`/event` Events verwalten und Teilnahme dokumentieren\n`/antrag` Bewerbung oder Rang-Antrag einreichen, kommentieren und entscheiden"},
+        {name:"📅 Familie",value:"`/event` Events verwalten und Teilnahme dokumentieren\n`/antrag` Bewerbung oder Rang-Antrag einreichen, kommentieren und entscheiden\n`/karte haus | unternehmen` Haus- oder Unternehmens-Karte posten (ab Rang 8)\nOutfit-Bilder in #familien-kleidung posten → Kleidungs-Karte (ab Rang 8)"},
         {name:"🎉 Community",value:"`/giveaway` Gewinnspiele verwalten\n`/umfrage erstellen | beenden` Abstimmungen mit Buttons"},
         {name:"🧭 Staff",value:"`/dashboard` Staff-Übersicht und Panel\n`/statistik` Auswertungen nach Zeitraum\n`/automod` Schutzmaßnahmen\n`/einstellungen` Konfiguration prüfen (Leitung)\n`/ping` Bot-Verbindung prüfen"},
       ],"Die verfügbaren Aktionen richten sich nach deiner Rolle."),ephemeral:true});
@@ -213,6 +217,12 @@ export function createHandler({db,finance,config,client,settings=null,series=nul
           audit(db,g,u,"rank.assigned",target.id,{from:r.from,to:r.to});
           return i.editReply(r.to?`✅ ${target} hat jetzt **${r.role.name}** (vorher Rang ${r.from||"–"}).`:`✅ Rang von ${target} entfernt (vorher Rang ${r.from||"–"}).`);
         }catch(error){ if(error instanceof RankAssignError)return i.editReply(`❌ ${error.message}`); console.warn("Rang:",error.message); return i.editReply("❌ Rang konnte nicht geändert werden – steht die Bot-Rolle über den Rang-Rollen?"); }
+      }
+      if (i.commandName==="karte") {
+        // Leitung (Rang 9/10 bzw. Leitungsrolle) oder ab Rang CLOTHING_MIN_RANK (Standard 8 = Management).
+        const rank=Math.max(0,...[...(i.member?.roles?.cache?.values?.()??[])].map(r=>rankOfName(r?.name)??0));
+        const denied=rank>=(config.CLOTHING_MIN_RANK??8)?null:guard(i,"leaders","Leitungsrolle");if(denied)return respond(i,denied);
+        return await cardCommand(i,sub);
       }
       if (i.commandName==="automod") return await automodCommand(i,sub,g,u);
       if (i.commandName==="aktivitaeten") return await activityCommand(i,sub,g,u);
@@ -505,7 +515,9 @@ export function createHandler({db,finance,config,client,settings=null,series=nul
   const eventManage=i=>handleEventManageInteraction({i,db,client:i.client??client,config}).catch(e=>{console.error("Teilnehmer-Verwaltung fehlgeschlagen:",e);return replyError(i,e);});
   const suggestions=i=>handleSuggestionInteraction({i,db,client:i.client??client,config}).catch(e=>{console.error("Vorschlag fehlgeschlagen:",e);return replyError(i,e);});
   const rankRequests=i=>handleRankRequestInteraction({i,db,config}).catch(e=>{console.error("Rang-Anfrage fehlgeschlagen:",e);return replyError(i,e);});
-  return {command,autocomplete,button,select,modal,reviewButton,eventButton,attendance,tasks,eventProofs,eventManage,suggestions,blacklist,rankRequests};
+  // Kleidungs-Karte: „HEX/RGB kopieren“ schickt nur den Farbcode (nur für die Person sichtbar).
+  const famColor=i=>i.reply({content:famColorReply(i.customId,clothingColor(config)),flags:MessageFlags.Ephemeral}).catch(()=>{});
+  return {command,autocomplete,button,select,modal,reviewButton,eventButton,attendance,tasks,eventProofs,eventManage,suggestions,blacklist,rankRequests,famColor};
 }
 
-export async function handleComponent(i,handlers){if(i.customId?.startsWith("bl:")&&handlers.blacklist)return handlers.blacklist(i);if(i.customId?.startsWith("rankreq:")&&handlers.rankRequests)return handlers.rankRequests(i);if(i.customId?.startsWith("att:")&&handlers.attendance)return handlers.attendance(i);if(i.customId?.startsWith("task:")&&handlers.tasks)return handlers.tasks(i);if(i.customId?.startsWith("evp:")&&handlers.eventProofs)return handlers.eventProofs(i);if(i.customId?.startsWith("evm:")&&handlers.eventManage)return handlers.eventManage(i);if(i.customId?.startsWith("sug:")&&handlers.suggestions)return handlers.suggestions(i);if(i.isButton()){if(i.customId.startsWith("application:"))return handlers.reviewButton(i);if(i.customId.startsWith("event:"))return handlers.eventButton(i);return handlers.button(i);}if(i.isStringSelectMenu())return handlers.select(i);if(i.isModalSubmit())return handlers.modal(i);}
+export async function handleComponent(i,handlers){if(i.customId?.startsWith("famcolor:")&&handlers.famColor)return handlers.famColor(i);if(i.customId?.startsWith("bl:")&&handlers.blacklist)return handlers.blacklist(i);if(i.customId?.startsWith("rankreq:")&&handlers.rankRequests)return handlers.rankRequests(i);if(i.customId?.startsWith("att:")&&handlers.attendance)return handlers.attendance(i);if(i.customId?.startsWith("task:")&&handlers.tasks)return handlers.tasks(i);if(i.customId?.startsWith("evp:")&&handlers.eventProofs)return handlers.eventProofs(i);if(i.customId?.startsWith("evm:")&&handlers.eventManage)return handlers.eventManage(i);if(i.customId?.startsWith("sug:")&&handlers.suggestions)return handlers.suggestions(i);if(i.isButton()){if(i.customId.startsWith("application:"))return handlers.reviewButton(i);if(i.customId.startsWith("event:"))return handlers.eventButton(i);return handlers.button(i);}if(i.isStringSelectMenu())return handlers.select(i);if(i.isModalSubmit())return handlers.modal(i);}

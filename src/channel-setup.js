@@ -3,7 +3,7 @@ import { ChannelType, PermissionFlagsBits } from "discord.js";
 // Standard-Channel-Layout für den Kovac-Server. The duplicate "bewerbungen"
 // channels intentionally live in different categories.
 export const CHANNEL_LAYOUT = [
-  { name: "INFORMATION", emoji: "📌", channels: [{name:"willkommen",emoji:"👋"},{name:"regeln",emoji:"📜"},{name:"rang-vergabe",emoji:"🎖️"},{name:"rang-übersicht",emoji:"🏆"},{name:"sanktionsliste",emoji:"⚖️"},{name:"ankündigungen",emoji:"📢"},{name:"neue-spieler",emoji:"🆕"}] },
+  { name: "INFORMATION", emoji: "📌", channels: [{name:"willkommen",emoji:"👋"},{name:"regeln",emoji:"📜"},{name:"rang-vergabe",emoji:"🎖️"},{name:"rang-übersicht",emoji:"🏆"},{name:"familien-kleidung",emoji:"👕"},{name:"sanktionsliste",emoji:"⚖️"},{name:"ankündigungen",emoji:"📢"},{name:"neue-spieler",emoji:"🆕"}] },
   { name: "EVENTS", emoji: "🔮", channels: [{name:"event-infos",emoji:"📅"},{name:"event-ankündigungen",emoji:"📢"},{name:"event-anmeldung",emoji:"🎟️"},{name:"event-ergebnisse",emoji:"🏆"},{name:"event-logs",emoji:"📊"}] },
   { name: "COMMUNITY", emoji: "☁️", channels: [{name:"chat",emoji:"💬"},{name:"abstimmungen",emoji:"🗳️"},{name:"giveaway",emoji:"🎁"},{name:"marktplatz",emoji:"🛒"},{name:"kleidung",emoji:"👕"}] },
   { name: "SUPPORT", emoji: "🆘", channels: [{name:"ticket",emoji:"🎫",topic:"Kovac Support · Wähle das Ticket-Panel unten aus, um ein privates Anliegen beim zuständigen Team zu eröffnen."},{name:"bewerbungen",emoji:"📄"},{name:"rang-anträge",emoji:"📝"},{name:"abmeldungen",emoji:"🚫"}] },
@@ -36,6 +36,7 @@ export const CHANNEL_BINDINGS = {
   CHANNEL_RANK_REVIEW: ["STAFF", "rang-anträge"],
   CHANNEL_RANK_REQUEST: ["INFORMATION", "rang-vergabe"],
   CHANNEL_RANK_ROSTER: ["INFORMATION", "rang-übersicht"],
+  CHANNEL_CLOTHING: ["INFORMATION", "familien-kleidung"],
   CHANNEL_EVENT_ANNOUNCEMENTS: ["EVENTS", "event-ankündigungen"],
   CHANNEL_EVENT_SIGNUP: ["EVENTS", "event-anmeldung"],
   CHANNEL_ACTIVITY_BOARD: ["EVENTS", "event-infos"],

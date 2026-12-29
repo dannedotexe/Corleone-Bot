@@ -27,6 +27,7 @@ export const CHANNEL_FUNCTIONS = [
   { key: "CHANNEL_APPLICATION_REVIEW", label: "Bewerbungen prüfen", audience: "staff", expect: ["bewerb"], perms: ["SendMessages", "EmbedLinks"], important: true },
   { key: "CHANNEL_RANK_REVIEW", label: "Rang-Anträge prüfen", audience: "staff", expect: ["rang"], perms: ["SendMessages", "EmbedLinks"], important: true },
   { key: "CHANNEL_RANK_REQUEST", label: "Rang-Vergabe", audience: "public", expect: ["rang", "vergabe"], avoid: ["log", "anträge"], perms: ["SendMessages", "EmbedLinks"] },
+  { key: "CHANNEL_CLOTHING", label: "Familien-Kleidung", audience: "public", expect: ["kleidung", "outfit"], avoid: ["log"], perms: ["SendMessages", "AttachFiles", "ManageMessages"] },
   { key: "CHANNEL_RANK_ROSTER", label: "Rang-Übersicht", audience: "public", expect: ["rang", "ränge", "übersicht"], avoid: ["log", "anträge"], perms: ["SendMessages", "EmbedLinks"] },
   { key: "CHANNEL_EVENT_ANNOUNCEMENTS", label: "Event-Ankündigungen", audience: "public", expect: ["event", "ankünd", "anmeld"], avoid: ["log", "ergebnis"], perms: ["SendMessages", "EmbedLinks"], important: true },
   { key: "CHANNEL_EVENT_SIGNUP", label: "Event-Anmeldung", audience: "public", expect: ["anmeld", "event", "signup"], avoid: ["log", "ergebnis"], perms: ["SendMessages", "EmbedLinks", "ReadMessageHistory"] },

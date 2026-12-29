@@ -429,6 +429,13 @@ export function createDashboardApi({ db, client, config, settings = null, series
       const entries = createBlacklistService(db).active(guildId);
       return withNames({ entries, canEdit: can(member, "leaders") }, entries.flatMap(e => [e.created_by, e.user_id].filter(Boolean)));
     }],
+    // Bann-Liste des Servers (übernommen von Zenin): nur Leitung; Aufheben über POST /api/bans/<id>/unban.
+    [/^\/api\/bans$/, async member => {
+      need(member, "leaders", "Leitungsrolle");
+      const g = await guild();
+      const bans = await g.bans.fetch().catch(error => { throw new HttpError(502, error?.code === 50013 ? "Dem Bot fehlt das Recht „Mitglieder bannen“, um die Bann-Liste zu lesen." : `Bann-Liste nicht lesbar: ${error.message}`); });
+      return { bans: [...bans.values()].map(b => ({ id: b.user.id, tag: b.user.tag ?? b.user.username, name: b.user.globalName ?? b.user.username, reason: b.reason ?? null })), canUnban: true };
+    }],
     // Import aus dem Nexus-Bot: Fortschritt des Server-Aufbaus (läuft im Hintergrund).
     [/^\/api\/import\/blueprint\/status$/, async member => {
       needOwner(member);
@@ -1031,6 +1038,16 @@ export function createDashboardApi({ db, client, config, settings = null, series
       const result = await sendWeeklyReport({ db, client, config, force: true });
       if (!result.sent) throw new HttpError(502, "Der Wochenbericht konnte nicht gesendet werden (Channel nicht erreichbar oder keine Rechte).");
       return { message: "Wochenbericht der Vorwoche gesendet." };
+    }],
+    [/^\/api\/bans\/(\d{17,20})\/unban$/, async (member, body, [, userId]) => {
+      need(member, "leaders", "Leitungsrolle");
+      // Den eigenen Bann hebt niemand selbst auf – das entscheidet die Leitung des Servers.
+      if (userId === member.id) throw new HttpError(400, "Den eigenen Bann kann man nicht selbst aufheben – das muss jemand von der Leitung machen.");
+      const reason = text(body.reason, { max: 300, label: "Grund" }) || "Über die Website aufgehoben";
+      const g = await guild();
+      await g.members.unban(userId, `${reason} (von ${member.displayName ?? member.id})`).catch(error => { throw new HttpError(error?.code === 10026 ? 404 : 502, error?.code === 10026 ? "Diese Person ist nicht (mehr) gebannt." : error?.code === 50013 ? "Dem Bot fehlt das Recht „Mitglieder bannen“." : error.message); });
+      audit(db, guildId, member.id, "member.unbanned", userId, { reason });
+      return { message: "Bann aufgehoben." };
     }],
     [/^\/api\/blacklist(?:\/([\w-]+)\/remove)?$/, async (member, body, [, removeId]) => {
       need(member, "leaders", "Leitungsrolle");

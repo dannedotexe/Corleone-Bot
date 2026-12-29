@@ -43,7 +43,7 @@ const labels = {
 };
 // Weitere Aktionen (neuere Funktionen) lesbar im Protokoll.
 Object.assign(labels, {
-  "blacklist.added": "Auf die Blacklist gesetzt", "blacklist.removed": "Von der Blacklist entfernt", "blacklist.enforced": "Blacklist: entfernt", "blacklist.enforce_failed": "Blacklist: Entfernen fehlgeschlagen",
+  "member.unbanned": "Bann aufgehoben", "blacklist.added": "Auf die Blacklist gesetzt", "blacklist.removed": "Von der Blacklist entfernt", "blacklist.enforced": "Blacklist: entfernt", "blacklist.enforce_failed": "Blacklist: Entfernen fehlgeschlagen",
   "member.verified": "Verifiziert", "member.verification_updated": "Verifizierung geändert", "member.verification_reset": "Verifizierung zurückgesetzt", "member.verification_failed": "Verifizierung fehlgeschlagen", "member.bot_only_role_removed": "Bot-Rolle entfernt",
   "admin.import": "Import", "admin.export": "Export", "admin.roles_snapshot": "Rollen gesichert", "admin.roles_restored": "Rollen wiederhergestellt",
   "event.series_created": "Aktivität angelegt", "event.series_updated": "Aktivität geändert", "event.series_deleted": "Aktivität gelöscht", "event.series_toggled": "Aktivität an/aus",
@@ -541,6 +541,17 @@ async function loadMembers() {
   }
   document.querySelectorAll("#tab-members .search").forEach(filterList);
   loadBlacklist().catch(() => { $("blacklist-panel").hidden = true; });
+  void loadBans();
+}
+// ------------------------------------------------------------------ Gebannt (Bann-Liste des Servers, nur Leitung)
+async function loadBans() {
+  if (!state.me.capabilities.leaders) { $("bans-panel").hidden = true; return; }
+  let d;
+  try { d = await api("/api/bans"); } catch (error) { $("bans-panel").hidden = false; $("bans-title").textContent = "Gebannt"; $("bans-info").textContent = error.message; $("bans-list").innerHTML = ""; return; }
+  $("bans-panel").hidden = false;
+  $("bans-title").textContent = `Gebannt (${d.bans.length})`;
+  $("bans-info").textContent = "Aufheben wird protokolliert. Den eigenen Bann kann niemand selbst aufheben.";
+  $("bans-list").innerHTML = d.bans.map(b => `<div class="row"><div><div class="row-title">${escapeHtml(b.name)} <small class="muted">@${escapeHtml(b.tag)} · ID ${escapeHtml(b.id)}</small></div><div class="row-sub">${escapeHtml(b.reason ?? "kein Grund angegeben")}</div></div>${d.canUnban && b.id !== state.me.member?.id ? `<div class="actions tight">${btn("Entbannen", "ban-lift", { id: b.id, name: b.name })}</div>` : ""}</div>`).join("") || empty("Niemand ist gebannt.");
 }
 // ------------------------------------------------------------------ Blacklist (nur über IDs)
 async function loadBlacklist() {
@@ -786,5 +797,9 @@ Object.assign(actions, {
     fields: [{ name: "id", label: "Ingame-ID", required: true, max: 10 },
       { name: "reason", label: "Grund", required: true, max: 300 }],
     onSubmit: async v => { const id = String(v.id).trim(); const r = await post("/api/blacklist", { reason: v.reason, action: "ban", ingameId: id }); await loadBlacklist(); return r; } }),
-  "blacklist-remove": ({ id }) => confirmAction("Von der Blacklist entfernen?", "Die Person kann danach wieder beitreten. Ein bestehender Bann in Discord bleibt – den hebst du in den Servereinstellungen auf.", "Entfernen", async () => { const r = await post(`/api/blacklist/${id}/remove`, {}); await loadBlacklist(); return r; }),
+  "ban-lift": ({ id, name }) => openForm({ eyebrow: "MODERATION", title: `${name} entbannen?`, submit: "Entbannen",
+    intro: "<p>Die Person kann danach wieder über einen Einladungslink beitreten. Wird protokolliert.</p>",
+    fields: [{ name: "reason", label: "Grund", hint: "(optional)", max: 300 }],
+    onSubmit: async v => { const r = await post(`/api/bans/${id}/unban`, v); await loadBans(); return r; } }),
+  "blacklist-remove": ({ id }) => confirmAction("Von der Blacklist entfernen?", "Die Person kann danach wieder beitreten. Ein bestehender Bann in Discord bleibt – den hebst du unten bei „Gebannt“ auf.", "Entfernen", async () => { const r = await post(`/api/blacklist/${id}/remove`, {}); await loadBlacklist(); return r; }),
 });

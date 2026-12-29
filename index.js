@@ -25,6 +25,11 @@ import { syncKovacEmojis } from "./src/emojis.js";
 import { guardBotOnlyRoles } from "./src/role-guard.js";
 import { guardRankChanges } from "./src/rank-guard.js";
 import { dropFriendRoleForFamily } from "./src/friend-access.js";
+import { installBrand } from "./src/brand.js";
+import { handleClothingUpload } from "./src/clothing-card.js";
+import { guardNickname } from "./src/nickname-lock.js";
+// Fam-Name/Fam-Farbe aus der .env (FAMILY_NAME, BRAND_COLOR) in alle ausgehenden Nachrichten einsetzen.
+installBrand();
 import { checkJoin, handleBlacklistCheck } from "./src/blacklist.js";
 import { dropLeftRequests, dropRequestOnLeave, sweepClosedRequests } from "./src/rank-requests.js";
 import { scheduleRankRoster } from "./src/rank-roster.js";
@@ -124,6 +129,12 @@ client.on(Events.GuildMemberUpdate,(_old,member)=>{
 client.on(Events.GuildMemberUpdate,(oldMember,member)=>{
   if(config.DISCORD_GUILD_ID&&member.guild.id!==config.DISCORD_GUILD_ID)return;
   void guardBotOnlyRoles({db,client,config,oldMember,member}).then(r=>{if(r.length)console.log(`Von Hand vergebene Bot-Rolle entfernt: ${member.displayName??member.id}`);}).catch(error=>console.warn("Rollenschutz:",error.message));
+});
+// Namen nur über die Verifizierung: anders geänderte Discord-Namen zurücksetzen (NICKNAME_LOCK).
+client.on(Events.GuildMemberUpdate,(oldMember,member)=>{
+  if(!config.NICKNAME_LOCK)return;
+  if(config.DISCORD_GUILD_ID&&member.guild.id!==config.DISCORD_GUILD_ID)return;
+  void guardNickname({db,oldMember,member}).then(name=>{if(name)console.log(`Name zurückgesetzt: ${name}`);}).catch(error=>console.warn("Namensschutz:",error.message));
 });
 // Familienrolle erhalten: Freund-Rolle automatisch entfernen.
 client.on(Events.GuildMemberUpdate,(_old,member)=>{
@@ -256,6 +267,8 @@ client.on(Events.MessageCreate,message=>{
   void handleSuggestionMessage({db,config,message}).catch(error=>console.warn("Vorschlag nicht verarbeitet:",error.message));
   // #blacklist-check: ID reinschreiben → Bot antwortet, ob die Person gesperrt ist.
   void handleBlacklistCheck({db,config,message}).catch(error=>console.warn("Blacklist-Prüfung:",error.message));
+  // #familien-kleidung: Leitung postet Outfit-Bilder → Bot baut die Kleidungs-Karte.
+  void handleClothingUpload({db,config,message}).then(ok=>{if(ok)console.log("Kleidungs-Karte aktualisiert.");}).catch(error=>console.warn("Kleidungs-Karte:",error.message));
 });
 client.on(Events.MessageCreate,message=>{
   try{

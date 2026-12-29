@@ -1,3 +1,4 @@
+import { BRAND_CUSTOM, BRAND_HEX, brandText } from "./brand.js";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -345,9 +346,9 @@ export function createDashboard({ db, client, config, settings = null, series = 
       }
       // Logo = aktuelles Profilbild des Bots in Discord (ändert sich dort automatisch mit); Fallback: altes Bild.
       // App (PWA): Manifest und Service Worker liegen an der Wurzel, damit sie die ganze Seite abdecken.
-      if (req.method === "GET" && url.pathname === "/manifest.webmanifest") return send(res, 200, await readFile(path.join(root, "manifest.webmanifest")), "application/manifest+json; charset=utf-8");
+      if (req.method === "GET" && url.pathname === "/manifest.webmanifest") return send(res, 200, brandText(await readFile(path.join(root, "manifest.webmanifest"), "utf8")), "application/manifest+json; charset=utf-8");
       if (req.method === "GET" && url.pathname === "/sw.js") {
-        const body = (await readFile(path.join(root, "sw.js"), "utf8")).replaceAll("__VERSION__", currentVersion());
+        const body = brandText((await readFile(path.join(root, "sw.js"), "utf8")).replaceAll("__VERSION__", currentVersion()));
         return send(res, 200, body, "text/javascript; charset=utf-8", { "Service-Worker-Allowed": "/" });
       }
       if (req.method === "GET" && url.pathname === "/brand/logo") {
@@ -360,7 +361,12 @@ export function createDashboard({ db, client, config, settings = null, series = 
         const relative = url.pathname === "/" ? "index.html" : url.pathname.slice("/assets/".length);
         if (relative.includes("..") || relative.includes("\\")) return send(res, 400, { error: "Ungültiger Pfad." });
         const file = url.pathname === "/" ? path.join(root, relative) : path.join(root, "assets", relative);
-        const body = await readFile(file);
+        let body = await readFile(file);
+        // Fam-Name/Fam-Farbe aus der .env (FAMILY_NAME, BRAND_COLOR) auch auf der Website einsetzen.
+        if ([".html", ".js", ".css"].includes(path.extname(file))) body = brandText(body.toString("utf8"));
+        if (BRAND_CUSTOM && path.basename(file) === "style.css") body = body.replace(/--accent:#[0-9a-f]{6};--accent-press:#[0-9a-f]{6};--accent-soft:rgba\([^)]*\);/gi,
+          `--accent:${BRAND_HEX};--accent-press:color-mix(in srgb,${BRAND_HEX} 85%,#000);--accent-soft:color-mix(in srgb,${BRAND_HEX} 16%,transparent);`);
+        if (BRAND_CUSTOM && path.basename(file) === "corleone.css") body = body.replace(/--brand:#[0-9a-f]{6};/gi, `--brand:${BRAND_HEX};`);
         return send(res, 200, body, mime[path.extname(file)] ?? "application/octet-stream");
       }
       return send(res, 404, { error: "Nicht gefunden." });

@@ -1,3 +1,4 @@
+import { brandDeep } from "../brand.js";
 import { BAN_DELETE_CHOICES, TIMEOUT_CHOICES } from "../member-moderation.js";
 import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
 import { PERIODS } from "../services/stats.js";
@@ -9,7 +10,7 @@ import { VIEWS } from "../staff-panel.js";
  * Feinjustieren pro Rolle: Server-Einstellungen → Integrationen → Kovac Bot.
  */
 export const ADMIN_ONLY_COMMANDS = ["einstellungen", "automod", "dashboard"];
-export const STAFF_ONLY_COMMANDS = ["sanktion", "add", "ticketadd", "ticketremove", "remove", "giveaway", "aktivitaeten", "warn", "warnings", "unwarn", "verifizieren", "staatliche", "timeout", "untimeout", "kick", "ban", "unban", "umfrage", "logbuch", "ping", "rang", "bewerbung-panel", "statistik"];
+export const STAFF_ONLY_COMMANDS = ["sanktion", "add", "ticketadd", "ticketremove", "remove", "giveaway", "aktivitaeten", "warn", "warnings", "unwarn", "verifizieren", "staatliche", "timeout", "untimeout", "kick", "ban", "unban", "umfrage", "logbuch", "ping", "rang", "bewerbung-panel", "statistik", "karte"];
 const withVisibility = json => {
   if (ADMIN_ONLY_COMMANDS.includes(json.name)) return { ...json, default_member_permissions: String(PermissionFlagsBits.Administrator) };
   if (STAFF_ONLY_COMMANDS.includes(json.name)) return { ...json, default_member_permissions: String(PermissionFlagsBits.ManageRoles) };
@@ -158,9 +159,23 @@ export function buildCommands() {
     new SlashCommandBuilder().setName("rang").setDescription("Rang vergeben (ab Rang 6, je nach eigenem Rang)")
       .addUserOption(o=>o.setName("mitglied").setDescription("Wer den Rang bekommt").setRequired(true))
       .addIntegerOption(o=>o.setName("rang").setDescription("Neuer Rang (0 = Rang entfernen)").setRequired(true).setMinValue(0).setMaxValue(10)),
+    new SlashCommandBuilder().setName("karte").setDescription("Haus- oder Unternehmens-Karte im aktuellen Channel posten (Leitung)")
+      .addSubcommand(s=>s.setName("haus").setDescription("Familien-Anwesen: Foto, Hausnummer, Besitzer, Standort")
+        .addStringOption(o=>o.setName("nummer").setDescription("Hausnummer, z. B. 1150").setRequired(true).setMaxLength(12))
+        .addAttachmentOption(o=>o.setName("bild").setDescription("Foto vom Haus"))
+        .addStringOption(o=>o.setName("besitzer").setDescription("Besitzer (leer = „Noch keiner“)").setMaxLength(80))
+        .addStringOption(o=>o.setName("standort").setDescription("z. B. Rancho – Jamestown St").setMaxLength(100))
+        .addStringOption(o=>o.setName("status").setDescription("optional, z. B. Gekauft").setMaxLength(60))
+        .addStringOption(o=>o.setName("kategorie").setDescription("optional, z. B. Villa").setMaxLength(60)))
+      .addSubcommand(s=>s.setName("unternehmen").setDescription("Unternehmen: Foto, Name, Route und Infos")
+        .addStringOption(o=>o.setName("name").setDescription("Name, z. B. Pineapple Plantation 3").setRequired(true).setMaxLength(80))
+        .addAttachmentOption(o=>o.setName("bild").setDescription("Foto vom Unternehmen"))
+        .addStringOption(o=>o.setName("route").setDescription("z. B. M -> Familie -> Familienbesitz -> Route festlegen").setMaxLength(150))
+        .addStringOption(o=>o.setName("infos").setDescription("„Titel: Wert | Titel: Wert“, z. B. Gießen: XX:31 – XX:59 Uhr | Ernte: alle 2 Std.").setMaxLength(1000))
+        .addBooleanOption(o=>o.setName("kleines_bild").setDescription("Foto klein rechts neben dem Namen statt groß oben"))),
     new SlashCommandBuilder().setName("help").setDescription("Befehlsübersicht"),
     new SlashCommandBuilder().setName("bewerbung-panel").setDescription("Bewerbungs-Panel senden (Reviewer)"),
     new SlashCommandBuilder().setName("statistik").setDescription("Familienstatistik anzeigen (Staff)").addIntegerOption(o=>o.setName("zeitraum").setDescription("Zeitraum").addChoices(...Object.entries(PERIODS).map(([days,label])=>({name:label,value:Number(days)})))),
   ];
-  return [verify,log,myTasks,logbook,kills,money,sanction,warn,warnings,unwarn,poll,timeout,untimeout,kick,ban,unban,control,absence,leaderboard,ticket,ticketAdd,ticketRemove,ticketAdd2,ticketRemove2,event,apps,giveaway,dashboard,settings,automod,activities,...misc].map(c=>withVisibility(c.toJSON()));
+  return [verify,log,myTasks,logbook,kills,money,sanction,warn,warnings,unwarn,poll,timeout,untimeout,kick,ban,unban,control,absence,leaderboard,ticket,ticketAdd,ticketRemove,ticketAdd2,ticketRemove2,event,apps,giveaway,dashboard,settings,automod,activities,...misc].map(c=>withVisibility(brandDeep(c.toJSON())));
 }

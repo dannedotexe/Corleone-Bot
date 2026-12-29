@@ -30,7 +30,7 @@ function setup() {
   const as = (...roles) => ({ id: "40000000000000001", displayName: "Staff", owner: false, roles: roles.map(r => ROLE[r]) });
   const get = (member, path) => api.get(member, new URL(path, "https://dash.example"));
   const post = (member, path, body = {}) => api.post(member, new URL(path, "https://dash.example"), body);
-  return { db, finance: createFinance(db), api, as, get, post, sent };
+  return { db, finance: createFinance(db), api, as, get, post, sent, guild };
 }
 const RID = "11111111-2222-4333-8444-555555555555";
 
@@ -116,4 +116,19 @@ test("Giveaway vorzeitig auslosen und Event bearbeiten werden protokolliert", as
   assert.equal((await x.post(x.as("leaders"), "/api/events/e1/attendance", { userId: MEMBER, status: "present" })).status, 200);
   const actions = x.db.prepare("SELECT action FROM audit_logs ORDER BY rowid").all().map(r => r.action);
   for (const action of ["giveaway.draw_requested", "giveaway.cancelled", "event.updated", "event.attendance"]) assert.ok(actions.includes(action), action);
+});
+
+test("Gebannt: nur Leitung sieht die Bann-Liste und hebt Banns auf (protokolliert, nicht den eigenen)", async () => {
+  const x = setup(), unbanned = [];
+  x.guild.bans = { fetch: async () => new Map([[OTHER, { user: { id: OTHER, tag: "paulie", username: "paulie", globalName: "Paulie" }, reason: "Spam" }]]) };
+  x.guild.members.unban = async (id, reason) => { unbanned.push([id, reason]); };
+  assert.equal((await x.get(x.as("staff"), "/api/bans")).status, 403);
+  const list = await x.get(x.as("leaders"), "/api/bans");
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.body.bans, [{ id: OTHER, tag: "paulie", name: "Paulie", reason: "Spam" }]);
+  assert.equal((await x.post(x.as("staff"), `/api/bans/${OTHER}/unban`, {})).status, 403);
+  assert.equal((await x.post(x.as("leaders"), `/api/bans/${OTHER}/unban`, { reason: "Entschuldigt" })).status, 200);
+  assert.equal(unbanned[0][0], OTHER); assert.match(unbanned[0][1], /Entschuldigt/);
+  assert.equal(x.db.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action='member.unbanned'").get().n, 1);
+  assert.equal((await x.post(x.as("leaders"), "/api/bans/40000000000000001/unban", {})).status, 400, "eigenen Bann nicht selbst aufheben");
 });
