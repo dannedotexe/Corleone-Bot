@@ -56,6 +56,7 @@ const schema = z.object({
   ACCOUNT_EXCLUDED_USERS: idList.optional(),
   EVENT_SERIES_AUTO_END_MINUTES: z.coerce.number().int().min(15).max(1440).default(120),
   EVENT_SIGNUP_LOGBOOK_PING: bool("true"),
+  EVENT_LOGBOOKS: bool("false"),
   EVENT_WIN_REQUIRES_LOG: bool("true"),
   EVENT_MANAGE_MIN_RANK: z.coerce.number().int().min(0).max(99).default(7),
   RANK_ROSTER_MIN_RANK: z.coerce.number().int().min(0).max(99).default(7),
@@ -181,6 +182,8 @@ export function loadConfig(env = process.env) {
     const details = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Ungültige Konfiguration: ${details}`);
   }
+  // Event-Logbücher aus (Standard): Mitglieder müssen keine Event-Screenshots posten – das Forum wird dann nirgends benutzt.
+  if (!parsed.data.EVENT_LOGBOOKS) parsed.data.CHANNEL_EVENT_FORUM = "";
   return parsed.data;
 }
 

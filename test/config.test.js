@@ -24,3 +24,10 @@ test("Sanktions-Rolle darf erstellen und verwalten, Staff nur erstellen", async 
   assert.deepEqual(g.sanctions.sort(), ["L", "R7", "S"]);
   assert.deepEqual(g.sanctionManage.sort(), ["L", "R7"]);
 });
+
+test("Event-Logbücher sind standardmäßig aus: das Event-Forum wird dann nicht benutzt", async () => {
+  const { loadConfig } = await import("../src/config.js");
+  const base = { DISCORD_TOKEN: "test-only", DISCORD_CLIENT_ID: "12345678901234567", DISCORD_GUILD_ID: "10000000000000001", CHANNEL_EVENT_FORUM: "60000000000000001" };
+  assert.equal(loadConfig(base).CHANNEL_EVENT_FORUM, "");
+  assert.equal(loadConfig({ ...base, EVENT_LOGBOOKS: "true" }).CHANNEL_EVENT_FORUM, "60000000000000001");
+});
