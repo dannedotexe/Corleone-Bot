@@ -4,7 +4,7 @@ const myParticipation = { signed_up: "Angemeldet", present: "Anwesend", absent: 
 const myRankKinds = { promotion: "⬆️ Beförderung", demotion: "⬇️ Degradierung", change: "↔️ Rangwechsel" };
 const myWarnStates = { active: "Aktiv", expired: "Abgelaufen", revoked: "Zurückgenommen" };
 
-// „| 7 - Turf-Leader“ → „7 · Turf-Leader“
+// „| 7 - Turf Leader“ → „7 · Turf Leader“
 const cleanRank = label => (label ? String(label).replace(/^[\s|]+/, "").replace(/^(\d{1,2})\s*-\s*/, "$1 · ") : null);
 async function loadMine() {
   const d = await api("/api/my");

@@ -166,6 +166,13 @@ export const MIGRATIONS = [
       }
     },
   },
+  {
+    version: 5,
+    name: "kovac-raenge",
+    // Neue Kovac-Rangnamen (El Bastardo … Leader): auf der Website gespeicherte alte Rangnamen verwerfen, damit der neue
+    // Standard gilt. Nur die alte Liste (Rekrut … Familienoberhaupt) wird entfernt, eigene Listen bleiben.
+    up: db => db.prepare("DELETE FROM guild_settings WHERE key = 'RANK_NAMES' AND (value LIKE '%Familienoberhaupt%' OR value LIKE '%Vize-Leader%' OR value LIKE '%Rekrut%')").run(),
+  },
 ];
 
 export function initializeSchema(db) {

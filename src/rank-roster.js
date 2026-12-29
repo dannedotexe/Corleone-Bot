@@ -3,9 +3,9 @@ import { BRAND_COLOR } from "./presentation.js";
 import { rankOfName } from "./rank-assign.js";
 
 /**
- * Rang-Übersicht wie bei Zenin (Channel CHANNEL_RANK_ROSTER, z. B. #ränge): eine Karte „Familienoberhaupt: @A ·
- * Vize-Leader: @B @C …“, die der Bot selbst aktuell hält, sobald jemand eine Rang-Rolle bekommt oder verliert.
- * Ränge kommen aus RANK_ROLES_JSON, sonst werden die Rang-Rollen am Namen erkannt („| 9 - Vize-Leader“). Höchster zuerst.
+ * Rang-Übersicht wie bei Zenin (Channel CHANNEL_RANK_ROSTER, z. B. #ränge): eine Karte „Leader: @A ·
+ * Underboss: @B @C …“, die der Bot selbst aktuell hält, sobald jemand eine Rang-Rolle bekommt oder verliert.
+ * Ränge kommen aus RANK_ROLES_JSON, sonst werden die Rang-Rollen am Namen erkannt („| 9 - Underboss“). Höchster zuerst.
  * RANK_ROSTER_MIN_RANK (Website-Einstellung, Standard 7) blendet niedrigere Ränge aus.
  */
 export const RANK_ROSTER_PANEL_KEY = "PANEL_RANK_ROSTER";

@@ -219,7 +219,7 @@ export function createHandler({db,finance,config,client,settings=null,series=nul
         }catch(error){ if(error instanceof RankAssignError)return i.editReply(`❌ ${error.message}`); console.warn("Rang:",error.message); return i.editReply("❌ Rang konnte nicht geändert werden – steht die Bot-Rolle über den Rang-Rollen?"); }
       }
       if (i.commandName==="karte") {
-        // Leitung (Rang 9/10 bzw. Leitungsrolle) oder ab Rang CLOTHING_MIN_RANK (Standard 8 = Management).
+        // Leitung (Rang 9/10 bzw. Leitungsrolle) oder ab Rang CLOTHING_MIN_RANK (Standard 8 = Consigliere).
         const rank=Math.max(0,...[...(i.member?.roles?.cache?.values?.()??[])].map(r=>rankOfName(r?.name)??0));
         const denied=rank>=(config.CLOTHING_MIN_RANK??8)?null:guard(i,"leaders","Leitungsrolle");if(denied)return respond(i,denied);
         return await cardCommand(i,sub);
