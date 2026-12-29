@@ -42,7 +42,7 @@ const STATUS_V2 = { scheduled: "🟢 **Anmeldung offen**", running: "🔴 **Läu
 /** Karte im Komponenten-Stil: Kopf, Status-Kasten, nummerierte Plätze, Knöpfe in der Karte. */
 function eventCardV2({ event, participants = [], texts = defaultsFor("events"), state = event.status, series = null, botId = null, waitlist = [], overlaps = [], exclusive = false }) {
   const look = STATE[state], t = unix(event.starts_at);
-  const container = new ContainerBuilder().setAccentColor(look?.color ?? colorNumber(texts.color || "#5b6cff"));
+  const container = new ContainerBuilder().setAccentColor(look?.color ?? colorNumber(texts.color || "#8a46f0"));
   const text = content => container.addTextDisplayComponents(new TextDisplayBuilder().setContent(content.slice(0, 3800)));
   const line = (large = false) => container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(large ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small));
   text(`${texts.author ? `-# ${texts.author}\n` : ""}## ${look ? look.prefix : "⚔️ "}${event.name}\n-# Runde <t:${t}:f>`);
@@ -83,7 +83,7 @@ function eventCardV2({ event, participants = [], texts = defaultsFor("events"), 
 
 function eventCardEmbed({ event, participants = [], texts = defaultsFor("events"), state = event.status, series = null, botId = null, waitlist = [], overlaps = [], exclusive = false }) {
   const look = STATE[state];
-  const embed = new EmbedBuilder().setColor(look?.color ?? colorNumber(texts.color || "#5b6cff"))
+  const embed = new EmbedBuilder().setColor(look?.color ?? colorNumber(texts.color || "#8a46f0"))
     .setTitle(`${look?.prefix ?? "📅 "}${event.name}`.slice(0, 256)).setTimestamp();
   if (texts.author) embed.setAuthor({ name: texts.author });
   if (event.description && !event.description.startsWith("Wiederkehrende Familienaktivität")) embed.setDescription(event.description.slice(0, 4000));
@@ -115,7 +115,7 @@ function eventCardEmbed({ event, participants = [], texts = defaultsFor("events"
  */
 export function announcementPayload({ event, texts, link, pingRoles = [], state = event.status, signedUp = null, banner = null }) {
   const look = STATE[state];
-  const embed = new EmbedBuilder().setColor(look?.color ?? colorNumber(texts.color || "#5b6cff"))
+  const embed = new EmbedBuilder().setColor(look?.color ?? colorNumber(texts.color || "#8a46f0"))
     .setTitle(`${look?.prefix ?? "📢 "}${event.name}`.slice(0, 256));
   if (texts.author) embed.setAuthor({ name: texts.author });
   if (!look) {
@@ -135,7 +135,7 @@ export function announcementPayload({ event, texts, link, pingRoles = [], state 
 }
 
 // Familien-Banner von der eigenen Website (nur wenn sie öffentlich per https läuft).
-const bannerUrl = config => (/^https:\/\//.test(config.DASHBOARD_PUBLIC_URL ?? "") ? `${config.DASHBOARD_PUBLIC_URL.replace(/\/$/, "")}/assets/kovac-banner.gif?v=1` : null);
+const bannerUrl = config => (/^https:\/\//.test(config.DASHBOARD_PUBLIC_URL ?? "") ? `${config.DASHBOARD_PUBLIC_URL.replace(/\/$/, "")}/assets/kovac-banner.gif?v=2` : null);
 const getChannel = (client, id) => (id && client.channels?.fetch ? client.channels.fetch(id).catch(() => null) : Promise.resolve(null));
 const messageLink = (guildId, channelId, messageId) => `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
 async function fetchMessage(client, channelId, messageId) {
@@ -242,7 +242,7 @@ export async function sendEventReminder({ db, client, config, event }) {
   // Ohne Anmeldungen gibt es niemanden zu erinnern – keine leeren Erinnerungen im Channel.
   if (!all.length) return false;
   const card = await fetchMessage(client, event.channel_id, event.message_id);
-  const embed = new EmbedBuilder().setColor(colorNumber(texts.color || "#5b6cff"))
+  const embed = new EmbedBuilder().setColor(colorNumber(texts.color || "#8a46f0"))
     .setDescription(`${fillTemplate(texts.reminderText, event)}${event.location ? `\n📍 ${event.location}` : ""}${event.equipment ? `\n🧰 ${event.equipment}` : ""}`.slice(0, 4000));
   // Im Channel wird die Familienrolle markiert statt jede angemeldete Person einzeln (Event-Ping-Rolle, sonst Familienrolle).
   const roles = (config.EVENT_PING_ROLES?.length ? config.EVENT_PING_ROLES : config.ROLE_MEMBERS ?? []).slice(0, 5);

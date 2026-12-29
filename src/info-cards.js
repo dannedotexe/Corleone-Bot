@@ -8,7 +8,7 @@ import { audit } from "./database.js";
  */
 export class InfoCardError extends Error {}
 const COLOR = /^#?[0-9a-f]{6}$/i;
-const DEFAULT_COLOR = "#5b6cff";
+const DEFAULT_COLOR = "#8a46f0";
 
 export function validateInfoCard(input) {
   const str = (value, max, label) => {
@@ -61,7 +61,7 @@ export function createInfoCardService(db) {
 }
 
 /** Alte Familienfarben (Weiß von Corleone/Onyx) auf die aktuelle Farbe umstellen: Karten werden in Discord bearbeitet. */
-const OLD_COLORS = new Set(["#f2f2f2", "#ffffff"]);
+const OLD_COLORS = new Set(["#f2f2f2", "#ffffff", "#5b6cff"]);
 export async function recolorInfoCards({ db, client, guildId, actorId }) {
   let changed = 0;
   for (const row of createInfoCardService(db).list(guildId)) {

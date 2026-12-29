@@ -354,7 +354,7 @@ export function createDashboard({ db, client, config, settings = null, series = 
       if (req.method === "GET" && url.pathname === "/brand/logo") {
         const avatar = client.user?.displayAvatarURL?.({ extension: "png", size: 256 }) ?? null;
         if (avatar) { res.writeHead(302, { Location: avatar, "Cache-Control": "no-store" }); return res.end(); }
-        res.writeHead(302, { Location: "/assets/kovac-profile.png?v=2", "Cache-Control": "no-store" }); return res.end();
+        res.writeHead(302, { Location: "/assets/kovac-profile.png?v=3", "Cache-Control": "no-store" }); return res.end();
       }
       if (req.method === "GET" && (url.pathname === "/" || url.pathname.startsWith("/assets/"))) {
         if (url.pathname === "/") logAccess(req, "visit", cookieUserId(req));

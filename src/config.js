@@ -62,7 +62,7 @@ const schema = z.object({
   RANK_ROSTER_MIN_RANK: z.coerce.number().int().min(0).max(99).default(7),
   // Familien-Kleidung (src/clothing-card.js) und Namens-Sperre (src/nickname-lock.js), übernommen von Zenin.
   CLOTHING_MIN_RANK: z.coerce.number().int().min(0).max(99).default(8),
-  CLOTHING_COLOR: z.string().trim().regex(/^(#?[0-9a-fA-F]{6})?$/, "HEX-Farbe, z. B. #5b6cff").default(""),
+  CLOTHING_COLOR: z.string().trim().regex(/^(#?[0-9a-fA-F]{6})?$/, "HEX-Farbe, z. B. #8a46f0").default(""),
   CLOTHING_COLOR_NAME: z.string().trim().max(40).default(""),
   NICKNAME_LOCK: bool("true"),
   EVENT_OVERLAP_MINUTES: z.coerce.number().int().min(0).max(240).default(30),

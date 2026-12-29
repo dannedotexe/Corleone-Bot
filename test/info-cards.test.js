@@ -22,7 +22,7 @@ function fakeChannel(id, name, messages) {
 test("Info-Karte: Prüfung", () => {
   assert.throws(() => validateInfoCard({}), /Titel oder Text/);
   assert.throws(() => validateInfoCard({ description: "@everyone hallo" }), /everyone/);
-  assert.equal(validateInfoCard({ title: "a", color: "zzz" }).color, "#5b6cff");
+  assert.equal(validateInfoCard({ title: "a", color: "zzz" }).color, "#8a46f0");
 });
 
 test("Info-Karte: optionales Bild (nur https)", async () => {
@@ -41,7 +41,7 @@ test("Info-Karten in altem Weiß werden auf das Kovac-Blau umgefärbt, andere Fa
   svc.insert({ guildId: "g", channelId: "c", messageId: "m2", card: { title: "Rot", color: "#ff0000" }, actorId: "u" });
   const client = { channels: { fetch: async () => ({ send: async () => ({ id: "x" }), messages: { fetch: async id => ({ edit: async p => edits.push([id, p.embeds[0].toJSON().color]) }) } }) } };
   assert.equal(await recolorInfoCards({ db, client, guildId: "g", actorId: "bot" }), 1);
-  assert.deepEqual(edits, [["m1", 0x5b6cff]]);
-  assert.equal(svc.get("g", a.id).card.color, "#5b6cff");
+  assert.deepEqual(edits, [["m1", 0x8a46f0]]);
+  assert.equal(svc.get("g", a.id).card.color, "#8a46f0");
   assert.equal(await recolorInfoCards({ db, client, guildId: "g", actorId: "bot" }), 0, "nur einmal");
 });

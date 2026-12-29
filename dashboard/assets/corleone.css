@@ -1,6 +1,6 @@
 /* Kovac – Dashboard · Design „Kovac“
    Liegt als zweite Ebene über style.css (gleiche Struktur, eigene Haltung):
-   Nachtschwarz mit Blau, Violett und Pink – die Kovac-Farben. Hell = Papierweiß.
+   Nachtschwarz mit Violett und Pink – die Kovac-Farben. Hell = Papierweiß.
    Auffällig ist nur eins: Seitentitel in Bodoni (Giambattista Bodoni). Alles andere bleibt ruhig.
    Wählbar unter Darstellung → „Kovac“; Standard ist der iOS-Stil. */
 
@@ -16,15 +16,15 @@
   --night:#0a0a0a;        /* Schwarz, Grund */
   --night-raised:#151515; /* Flächen */
   --night-high:#222222;   /* gehobene Flächen, Hover */
-  --silver:#b48cff;        /* Violett: aktiv, Linien, Fokus */
-  --brand:#7c86ff;      /* Blau-Violett (Familienfarbe): Hauptaktionen, Marke */
+  --silver:#ff8ac8;        /* Pink: aktiv, Linien, Fokus */
+  --brand:#a179ff;      /* Violett (Familienfarbe): Hauptaktionen, Marke */
   --ink:#f2f2f2;        /* Schrift */
   --bg:var(--night);--surface:var(--night-raised);--surface2:#1b1b1b;--surface3:var(--night-high);--elevated:#1b1b1b;
   --fill:rgba(255,255,255,.08);--fill2:rgba(242,242,242,.06);--hover:rgba(242,242,242,.07);
   --line:rgba(255,255,255,.10);--line2:rgba(255,255,255,.20);
   --text:var(--ink);--muted:rgba(242,242,242,.64);--faint:rgba(242,242,242,.38);
-  --accent:var(--brand);--accent-press:#6470f5;--accent-soft:rgba(124,134,255,.16);--on-accent:#fff;
-  --gold:#ff7ac2;--blue:var(--brand);--blue-soft:rgba(124,134,255,.14);
+  --accent:var(--brand);--accent-press:#8a5cf0;--accent-soft:rgba(161,121,255,.16);--on-accent:#fff;
+  --gold:#ff7ac2;--blue:var(--brand);--blue-soft:rgba(161,121,255,.14);
   --green:#5fc48a;--green-text:#7fd6a2;--green-soft:rgba(95,196,138,.14);
   --red:#e5383b;--red-text:#f07c7e;--red-soft:rgba(229,56,59,.16);--danger:#f07c7e;
   --glass:rgba(10,10,10,.84);--glass-strong:rgba(20,20,20,.93);--glass-line:rgba(255,255,255,.08);
@@ -35,13 +35,13 @@
 /* ---------- Tokens: Papierweiß (hell) ---------- */
 :root[data-design=corleone][data-theme=light]{
   --night:#f5f5f5;--night-raised:#ffffff;--night-high:#e6e6e6;
-  --silver:#6b3fd6;--brand:#4350e6;--ink:#111111;
+  --silver:#c2338a;--brand:#7a3fe0;--ink:#111111;
   --surface2:#efefef;--elevated:#ffffff;
   --fill:rgba(0,0,0,.05);--fill2:rgba(17,17,17,.05);--hover:rgba(17,17,17,.06);
   --line:rgba(17,17,17,.12);--line2:rgba(17,17,17,.21);
   --muted:rgba(17,17,17,.66);--faint:rgba(17,17,17,.4);
-  --accent-press:#3440cc;--accent-soft:rgba(67,80,230,.10);--on-accent:#fff;
-  --blue-soft:rgba(67,80,230,.08);
+  --accent-press:#6630c8;--accent-soft:rgba(122,63,224,.10);--on-accent:#fff;
+  --blue-soft:rgba(122,63,224,.08);
   --green:#2f8f5b;--green-text:#25734a;--green-soft:rgba(47,143,91,.12);
   --red:#c0303a;--red-text:#a4222b;--red-soft:rgba(192,48,58,.1);--danger:#a4222b;
   --glass:rgba(245,245,245,.86);--glass-strong:rgba(255,255,255,.94);--glass-line:rgba(17,17,17,.08);
@@ -88,7 +88,7 @@
 [data-design=corleone] .cal-day.today{background:var(--fill);box-shadow:inset 0 0 0 1.5px var(--silver)}
 [data-design=corleone] .cal-day.today .cal-head b{color:var(--silver)}
 [data-design=corleone] .evlog figcaption .evlog-kills{color:var(--silver)}
-[data-design=corleone] .login-screen{background:radial-gradient(1100px 600px at 50% -10%,rgba(124,134,255,.22),transparent 62%),var(--bg)}
+[data-design=corleone] .login-screen{background:radial-gradient(1100px 600px at 50% -10%,rgba(161,121,255,.22),transparent 62%),var(--bg)}
 
 /* ---------- Flächen ---------- */
 [data-design=corleone] .stat,[data-design=corleone] .panel,[data-design=corleone] .manage-card{box-shadow:var(--card-ring)}

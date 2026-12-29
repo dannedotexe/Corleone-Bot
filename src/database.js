@@ -172,6 +172,18 @@ export const MIGRATIONS = [
     // Neue Kovac-Rangnamen (El Bastardo … Leader): auf der Website gespeicherte alte Rangnamen verwerfen, damit der neue
     // Standard gilt. Nur die alte Liste (Rekrut … Familienoberhaupt) wird entfernt, eigene Listen bleiben.
     up: db => db.prepare("DELETE FROM guild_settings WHERE key = 'RANK_NAMES' AND (value LIKE '%Familienoberhaupt%' OR value LIKE '%Vize-Leader%' OR value LIKE '%Rekrut%')").run(),
+  },  {
+    version: 6,
+    name: "kovac-lila",
+    // Kovac-Farbe ist Lila: gespeichertes Kovac-Blau (#5b6cff) in Panel-Texten auf Violett (#8a46f0) setzen.
+    up: db => {
+      const rows = db.prepare("SELECT guild_id, key, value FROM guild_settings WHERE key LIKE 'TEXTS\\_%' ESCAPE '\\' OR key = 'CLOTHING_COLOR'").all();
+      const update = db.prepare("UPDATE guild_settings SET value = ?, updated_at = ? WHERE guild_id = ? AND key = ?");
+      for (const row of rows) {
+        const value = String(row.value ?? "").replace(/#?5b6cff/gi, m => (m.startsWith("#") ? "#8a46f0" : "8a46f0"));
+        if (value !== row.value) update.run(value, new Date().toISOString(), row.guild_id, row.key);
+      }
+    },
   },
 ];
 

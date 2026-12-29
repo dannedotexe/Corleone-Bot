@@ -1,6 +1,6 @@
 import { EmbedBuilder, MessageFlags } from "discord.js";
 
-export const BRAND_COLOR = 0x5b6cff;
+export const BRAND_COLOR = 0x8a46f0;
 const COLORS = { success: 0x2ecc71, error: 0xe74c3c, warning: 0xf39c12, info: BRAND_COLOR };
 const shortReference = value => String(value).slice(0, 8).toUpperCase();
 

@@ -5,7 +5,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, SectionBuilder, Thumbnail
  * Immobilien-Karte (Discord Components V2): großes Foto oben, Titel „Haus #…“, Standort, Infobereiche mit Trennlinien.
  * Anthrazit (Discord-Dunkel) mit violettem Akzent. Fehlende Angaben werden weggelassen bzw. als „Unbekannt“ gezeigt.
  */
-// Streifen in der Fam-Farbe (Kovac-Blau bzw. BRAND_COLOR aus der .env). Übernommen von Zenin.
+// Streifen in der Fam-Farbe (Kovac-Lila bzw. BRAND_COLOR aus der .env). Übernommen von Zenin.
 export const PROPERTY_ACCENT = BRAND_NUMBER;
 const clean = value => String(value ?? "").replace(/[*_`~|>#@]/g, "").trim();
 
