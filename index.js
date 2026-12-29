@@ -109,7 +109,7 @@ async function adoptNamedDefaults(){
   }
   await updateAbsenceList({db,client,config,force:true}).catch(()=>{});
   // Info-Karten in alter Familienfarbe (Weiß) auf das Kovac-Blau umfärben.
-  await recolorInfoCards({db,client,guildId:guild.id,actorId:client.user?.id??"system"}).then(n=>{if(n)console.log(`${n} Info-Karte(n) umgefärbt.`);}).catch(()=>{});
+  await recolorInfoCards({db,client,guildId:guild.id,actorId:client.user?.id??"system",publicUrl:config.DASHBOARD_PUBLIC_URL}).then(n=>{if(n)console.log(`${n} Info-Karte(n) umgefärbt.`);}).catch(()=>{});
   // Geänderte Vorlage (Standardtext oder „Vorlage …“-Post) in die bestehenden Bot-Posts übernehmen.
   for(const kind of activeLogbookKinds(config)){const r=await applyLogbookTemplate({db,client,config,guildId:guild.id,kind,force:false}).catch(()=>({updated:0}));if(r.updated||r.failed)console.log(`${LOGBOOK_FORUMS[kind].label}: Text in ${r.updated} Posts aktualisiert${r.failed?`, ${r.failed} fehlgeschlagen`:""} (Quelle: ${r.source}).`);}
 }

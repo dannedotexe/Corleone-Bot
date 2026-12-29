@@ -45,3 +45,15 @@ test("Info-Karten in altem Weiß werden auf das Kovac-Blau umgefärbt, andere Fa
   assert.equal(svc.get("g", a.id).card.color, "#8a46f0");
   assert.equal(await recolorInfoCards({ db, client, guildId: "g", actorId: "bot" }), 0, "nur einmal");
 });
+
+test("Info-Karten aus Onyx-Zeiten: Name, Farbe und alter Banner-Link werden auf Kovac umgestellt", async () => {
+  const { modernizeCard } = await import("../src/info-cards.js");
+  const card = { title: "💰 Event-Auszahlungen", description: "Text", footer: "Onyx •  AUSZAHLUNGEN", author: "ONYX  •  INFO", imageUrl: "https://onyx.130-61-188-221.sslip.io/assets/onyx-banner.png", color: "#8a46f0" };
+  const next = modernizeCard(card, "https://kovac.example/");
+  assert.equal(next.footer, "Kovac •  AUSZAHLUNGEN");
+  assert.equal(next.author, "KOVAC  •  INFO");
+  assert.equal(next.imageUrl, "https://kovac.example/assets/kovac-banner.png");
+  assert.equal(next.color, "#8a46f0");
+  assert.equal(modernizeCard(next, "https://kovac.example/"), null, "nichts mehr zu tun");
+  assert.equal(modernizeCard({ ...card, imageUrl: "https://cdn.example/eigenes.png", footer: "x", author: "" }, "")?.imageUrl, undefined);
+});

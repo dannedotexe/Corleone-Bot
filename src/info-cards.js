@@ -60,13 +60,28 @@ export function createInfoCardService(db) {
   return { get, list, insert, update, remove };
 }
 
-/** Alte Familienfarben (Weiß von Corleone/Onyx) auf die aktuelle Farbe umstellen: Karten werden in Discord bearbeitet. */
+/**
+ * Info-Karten aus früheren Fam-Namen auf Kovac bringen: alte Farben (Weiß von Corleone/Onyx, Kovac-Blau) → Kovac-Lila,
+ * „Corleone/Onyx“ in Texten → „Kovac“, Banner-Links der alten Adressen → aktueller Kovac-Banner (publicUrl).
+ * Karten werden in Discord bearbeitet; Karten ohne Altlasten bleiben unverändert.
+ */
 const OLD_COLORS = new Set(["#f2f2f2", "#ffffff", "#5b6cff"]);
-export async function recolorInfoCards({ db, client, guildId, actorId }) {
+const OLD_NAME = /CORLEONE|ONYX|Corleone|Onyx/g;
+const OLD_BANNER = /^https:\/\/[^/\s]+\/assets\/(?:corleone|onyx)-banner\.(?:png|gif)(?:\?\S*)?$/i;
+export function modernizeCard(card, publicUrl = "") {
+  const rename = text => (typeof text === "string" ? text.replace(OLD_NAME, m => (m === m.toUpperCase() ? "KOVAC" : "Kovac")) : text);
+  const base = /^https:\/\//.test(publicUrl ?? "") ? publicUrl.replace(/\/$/, "") : null;
+  const next = { ...card, author: rename(card.author), title: rename(card.title), description: rename(card.description), footer: rename(card.footer),
+    color: OLD_COLORS.has(String(card.color ?? "").toLowerCase()) ? DEFAULT_COLOR : card.color,
+    imageUrl: OLD_BANNER.test(card.imageUrl ?? "") ? (base ? `${base}/assets/kovac-banner.png` : "") : card.imageUrl };
+  return JSON.stringify(next) === JSON.stringify(card) ? null : next;
+}
+export async function recolorInfoCards({ db, client, guildId, actorId, publicUrl = "" }) {
   let changed = 0;
   for (const row of createInfoCardService(db).list(guildId)) {
-    if (!OLD_COLORS.has(String(row.card.color ?? "").toLowerCase())) continue;
-    await updateInfoCard({ db, client, guildId, id: row.id, card: { ...row.card, color: DEFAULT_COLOR }, actorId }).then(() => changed++).catch(() => {});
+    const card = modernizeCard(row.card, publicUrl);
+    if (!card) continue;
+    await updateInfoCard({ db, client, guildId, id: row.id, card, actorId }).then(() => changed++).catch(() => {});
   }
   return changed;
 }

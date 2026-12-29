@@ -184,6 +184,18 @@ export const MIGRATIONS = [
         if (value !== row.value) update.run(value, new Date().toISOString(), row.guild_id, row.key);
       }
     },
+  },  {
+    version: 7,
+    name: "kovac-banner-links",
+    // Alte Banner-Links (onyx./corleone.…/assets/onyx-banner.png) in gespeicherten Panel-Texten auf den Kovac-Banner umstellen.
+    up: db => {
+      const rows = db.prepare("SELECT guild_id, key, value FROM guild_settings WHERE key LIKE 'TEXTS\\_%' ESCAPE '\\'").all();
+      const update = db.prepare("UPDATE guild_settings SET value = ?, updated_at = ? WHERE guild_id = ? AND key = ?");
+      for (const row of rows) {
+        const value = String(row.value ?? "").replace(/https:\/\/(?:onyx|corleone)\.([^/"\s]+)\/assets\/(?:onyx|corleone)-banner\.(?:png|gif)(?:\?[^"\s]*)?/gi, "https://kovac.$1/assets/kovac-banner.png");
+        if (value !== row.value) update.run(value, new Date().toISOString(), row.guild_id, row.key);
+      }
+    },
   },
 ];
 
