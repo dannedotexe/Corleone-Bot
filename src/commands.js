@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ActionRowBuilder, EmbedBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
+import { ActionRowBuilder, EmbedBuilder, MessageFlags, ModalBuilder, PermissionFlagsBits, TextInputBuilder, TextInputStyle } from "discord.js";
 import { audit } from "./database.js";
 import { FinanceError, formatMoney } from "./services/finance.js";
 import { accessGroups, hasRole } from "./config.js";
@@ -51,7 +51,7 @@ import { createModerationCommands } from "./commands/moderation.js";
 import { createAbsenceCommands } from "./commands/absences.js";
 import { createWarningCommands } from "./commands/warnings.js";
 import { cardCommand } from "./commands/cards.js";
-import { handleCleanupInteraction } from "./server-cleanup.js";
+import { clearChannel, handleCleanupInteraction } from "./server-cleanup.js";
 import { clothingColor } from "./clothing-card.js";
 import { famColorReply } from "./property-card.js";
 import { rankOfName } from "./rank-assign.js";
@@ -147,7 +147,7 @@ export function createHandler({db,finance,config,client,settings=null,series=nul
         {name:"🎫 Support",value:"`/ticket` Ticket-Panel, Übernahme, Schließen und Wiederöffnen"},
         {name:"📅 Familie",value:"`/event` Events verwalten und Teilnahme dokumentieren\n`/antrag` Bewerbung oder Rang-Antrag einreichen, kommentieren und entscheiden\n`/karte haus | unternehmen` Haus- oder Unternehmens-Karte posten (ab Rang 8)\nOutfit-Bilder in #familien-kleidung posten → Kleidungs-Karte (ab Rang 8)"},
         {name:"🎉 Community",value:"`/giveaway` Gewinnspiele verwalten\n`/umfrage erstellen | beenden` Abstimmungen mit Buttons"},
-        {name:"🧭 Staff",value:"`/dashboard` Staff-Übersicht und Panel\n`/statistik` Auswertungen nach Zeitraum\n`/automod` Schutzmaßnahmen\n`/einstellungen` Konfiguration prüfen (Leitung)\n`/ping` Bot-Verbindung prüfen"},
+        {name:"🧭 Staff",value:"`/dashboard` Staff-Übersicht und Panel\n`/statistik` Auswertungen nach Zeitraum\n`/automod` Schutzmaßnahmen\n`/clear` Channel leeren (Leitung)\n`/einstellungen` Konfiguration prüfen (Leitung)\n`/ping` Bot-Verbindung prüfen"},
       ],"Die verfügbaren Aktionen richten sich nach deiner Rolle."),ephemeral:true});
       if (i.commandName==="konto") return await accountCommand(i,sub,g,u);
       if (i.commandName==="sanktion") return await sanctionCommand(i,sub,g,u);
@@ -218,6 +218,16 @@ export function createHandler({db,finance,config,client,settings=null,series=nul
           audit(db,g,u,"rank.assigned",target.id,{from:r.from,to:r.to});
           return i.editReply(r.to?`✅ ${target} hat jetzt **${r.role.name}** (vorher Rang ${r.from||"–"}).`:`✅ Rang von ${target} entfernt (vorher Rang ${r.from||"–"}).`);
         }catch(error){ if(error instanceof RankAssignError)return i.editReply(`❌ ${error.message}`); console.warn("Rang:",error.message); return i.editReply("❌ Rang konnte nicht geändert werden – steht die Bot-Rolle über den Rang-Rollen?"); }
+      }
+      if (i.commandName==="clear") {
+        // Leitung oder Administratoren; Bot-Nachrichten (Panels, Karten, Logs) und angepinnte Nachrichten bleiben.
+        const admin=i.memberPermissions?.has?.(PermissionFlagsBits.Administrator)||i.guild?.ownerId===u;
+        const denied=admin?null:guard(i,"leaders","Leitungsrolle");if(denied)return respond(i,denied);
+        if(!i.channel?.messages)return respond(i,"Nur in einem Text-Channel möglich.");
+        await i.deferReply({flags:MessageFlags.Ephemeral});
+        const r=await clearChannel(i.channel,i.client.user.id,i.options.getInteger("anzahl")??5000);
+        audit(db,g,u,"channel.cleared",i.channelId,{messages:r.deleted});
+        return i.editReply(`🧹 ${r.deleted} Nachricht(en) gelöscht. Bot-Nachrichten und angepinnte sind geblieben.${r.more?"\n⏳ Es gibt noch ältere Nachrichten – einfach nochmal `/clear` ausführen.":""}`);
       }
       if (i.commandName==="karte") {
         // Leitung (Rang 9/10 bzw. Leitungsrolle) oder ab Rang CLOTHING_MIN_RANK (Standard 8 = Consigliere).

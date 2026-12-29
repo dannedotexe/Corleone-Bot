@@ -43,7 +43,7 @@ const labels = {
 };
 // Weitere Aktionen (neuere Funktionen) lesbar im Protokoll.
 Object.assign(labels, {
-  "member.unbanned": "Bann aufgehoben", "blacklist.added": "Auf die Blacklist gesetzt", "blacklist.removed": "Von der Blacklist entfernt", "blacklist.enforced": "Blacklist: entfernt", "blacklist.enforce_failed": "Blacklist: Entfernen fehlgeschlagen",
+  "member.unbanned": "Bann aufgehoben", "channel.cleared": "Channel geleert (/clear)", "admin.server_cleanup": "Server aufgeräumt", "blacklist.added": "Auf die Blacklist gesetzt", "blacklist.removed": "Von der Blacklist entfernt", "blacklist.enforced": "Blacklist: entfernt", "blacklist.enforce_failed": "Blacklist: Entfernen fehlgeschlagen",
   "member.verified": "Verifiziert", "member.verification_updated": "Verifizierung geändert", "member.verification_reset": "Verifizierung zurückgesetzt", "member.verification_failed": "Verifizierung fehlgeschlagen", "member.bot_only_role_removed": "Bot-Rolle entfernt",
   "admin.import": "Import", "admin.export": "Export", "admin.roles_snapshot": "Rollen gesichert", "admin.roles_restored": "Rollen wiederhergestellt",
   "event.series_created": "Aktivität angelegt", "event.series_updated": "Aktivität geändert", "event.series_deleted": "Aktivität gelöscht", "event.series_toggled": "Aktivität an/aus",

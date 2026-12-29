@@ -37,3 +37,17 @@ test("Aufräumen-Plan: löscht nur ungenutzte, nicht zugeordnete Text-Channels u
   const keep = await planCleanup({ guild, config: {}, days: 30, now, clearMessages: false });
   assert.equal(keep.clear.length, 0);
 });
+
+test("/clear: löscht Nachrichten von Mitgliedern, Bot-Nachrichten und angepinnte bleiben", async () => {
+  const { clearChannel } = await import("../src/server-cleanup.js");
+  const now = Date.now();
+  const msg = (id, author, extra = {}) => [id, { id, author: { id: author }, pinned: false, system: false, createdTimestamp: now - 60_000, delete: async () => {}, ...extra }];
+  const all = new Map([msg("5", "u1"), msg("4", "bot"), msg("3", "u2", { pinned: true }), msg("2", "u3"), msg("1", "u1")]);
+  const bulk = [];
+  const page = new Map(all); page.last = () => [...all.values()].at(-1);
+  let calls = 0;
+  const channel = { messages: { fetch: async () => (calls++ ? Object.assign(new Map(), { last: () => null }) : page) }, bulkDelete: async ids => { bulk.push(...ids); return new Map(ids.map(id => [id, 1])); } };
+  const r = await clearChannel(channel, "bot");
+  assert.deepEqual(bulk.sort(), ["1", "2", "5"]);
+  assert.equal(r.deleted, 3);
+});

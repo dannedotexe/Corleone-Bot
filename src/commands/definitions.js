@@ -10,7 +10,7 @@ import { VIEWS } from "../staff-panel.js";
  * Feinjustieren pro Rolle: Server-Einstellungen → Integrationen → Kovac Bot.
  */
 export const ADMIN_ONLY_COMMANDS = ["einstellungen", "automod", "dashboard"];
-export const STAFF_ONLY_COMMANDS = ["sanktion", "add", "ticketadd", "ticketremove", "remove", "giveaway", "aktivitaeten", "warn", "warnings", "unwarn", "verifizieren", "staatliche", "timeout", "untimeout", "kick", "ban", "unban", "umfrage", "logbuch", "ping", "rang", "bewerbung-panel", "statistik", "karte"];
+export const STAFF_ONLY_COMMANDS = ["sanktion", "add", "ticketadd", "ticketremove", "remove", "giveaway", "aktivitaeten", "warn", "warnings", "unwarn", "verifizieren", "staatliche", "timeout", "untimeout", "kick", "ban", "unban", "umfrage", "logbuch", "ping", "rang", "bewerbung-panel", "statistik", "karte", "clear"];
 const withVisibility = json => {
   if (ADMIN_ONLY_COMMANDS.includes(json.name)) return { ...json, default_member_permissions: String(PermissionFlagsBits.Administrator) };
   if (STAFF_ONLY_COMMANDS.includes(json.name)) return { ...json, default_member_permissions: String(PermissionFlagsBits.ManageRoles) };
@@ -176,6 +176,8 @@ export function buildCommands() {
         .addStringOption(o=>o.setName("route").setDescription("z. B. M -> Familie -> Familienbesitz -> Route festlegen").setMaxLength(150))
         .addStringOption(o=>o.setName("infos").setDescription("„Titel: Wert | Titel: Wert“, z. B. Gießen: XX:31 – XX:59 Uhr | Ernte: alle 2 Std.").setMaxLength(1000))
         .addBooleanOption(o=>o.setName("kleines_bild").setDescription("Foto klein rechts neben dem Namen statt groß oben"))),
+    new SlashCommandBuilder().setName("clear").setDescription("Diesen Channel leeren – Bot-Nachrichten und angepinnte bleiben (Leitung)")
+      .addIntegerOption(o=>o.setName("anzahl").setDescription("Nur die letzten so vielen Nachrichten prüfen (leer = alle)").setMinValue(1).setMaxValue(5000)),
     new SlashCommandBuilder().setName("help").setDescription("Befehlsübersicht"),
     new SlashCommandBuilder().setName("bewerbung-panel").setDescription("Bewerbungs-Panel senden (Reviewer)"),
     new SlashCommandBuilder().setName("statistik").setDescription("Familienstatistik anzeigen (Staff)").addIntegerOption(o=>o.setName("zeitraum").setDescription("Zeitraum").addChoices(...Object.entries(PERIODS).map(([days,label])=>({name:label,value:Number(days)})))),

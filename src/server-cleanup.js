@@ -82,11 +82,13 @@ export function planText(plan) {
 }
 
 const MAX_SINGLE_DELETES = 400; // pro Channel: ältere Nachrichten (> 14 Tage) einzeln löschen, Rest beim nächsten Mal
-async function clearChannel(channel, botId) {
-  let deleted = 0, before, singles = 0;
-  for (let round = 0; round < 50; round++) {
-    const batch = await channel.messages.fetch({ limit: 100, ...(before ? { before } : {}) }).catch(() => null);
+/** Nachrichten eines Channels löschen (außer vom Bot und angepinnten). limit = höchstens so viele neueste Nachrichten prüfen. */
+export async function clearChannel(channel, botId, limit = 5000) {
+  let deleted = 0, before, singles = 0, seen = 0;
+  for (let round = 0; round < 50 && seen < limit; round++) {
+    const batch = await channel.messages.fetch({ limit: Math.min(100, limit - seen), ...(before ? { before } : {}) }).catch(() => null);
     if (!batch?.size) break;
+    seen += batch.size;
     before = batch.last().id;
     const victims = [...batch.values()].filter(m => m.author?.id !== botId && !m.pinned && !m.system);
     const young = victims.filter(m => Date.now() - m.createdTimestamp < 13.5 * 86_400_000);
