@@ -117,7 +117,7 @@ export function createPollService(db) {
 
 const NUMBERS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
 const MEDALS = ["🥇", "🥈", "🥉"];
-const OPEN_COLOR = 0xf2f2f2, DONE_COLOR = 0x30d158, CANCEL_COLOR = 0x8e8e93;
+const OPEN_COLOR = 0x5b6cff, DONE_COLOR = 0x30d158, CANCEL_COLOR = 0x8e8e93;
 const bar = (share, width = 14) => { const n = Math.round(share * width); return "▰".repeat(n) + "▱".repeat(width - n); };
 const votes = n => `${n} ${n === 1 ? "Stimme" : "Stimmen"}`;
 
@@ -138,7 +138,7 @@ export function pollPayload(poll, { counts, total }, { turnout = null } = {}) {
   const voted = `🗳️ **${total}**${eligible ? ` von ${eligible}` : ""} ${total === 1 && !eligible ? "Stimme" : eligible ? "haben abgestimmt" : "Stimmen"}`;
   const when = poll.status === "cancelled" ? "🚫 abgebrochen" : open ? `⏳ endet <t:${unix(poll.ends_at)}:R>` : `🏁 beendet <t:${unix(poll.closed_at ?? poll.ends_at)}:R>`;
   const notes = [poll.multi ? "☑️ mehrere Antworten möglich" : null, poll.anonymous ? "🔒 anonym" : null, poll.hide_results && open ? "🙈 Ergebnis erst am Ende" : null, poll.required_role_id ? `nur <@&${poll.required_role_id}>` : null].filter(Boolean).join(" · ");
-  const embed = new EmbedBuilder().setColor(color).setAuthor({ name: "ONYX  •  ABSTIMMUNG" }).setTitle(`📊 ${poll.question}`.slice(0, 256))
+  const embed = new EmbedBuilder().setColor(color).setAuthor({ name: "KOVAC  •  ABSTIMMUNG" }).setTitle(`📊 ${poll.question}`.slice(0, 256))
     .setDescription(`${lines.join("\n\n")}\n\n${voted}  ·  ${when}${notes ? `\n*${notes}*` : ""}`.slice(0, 4096));
   const components = [];
   if (open) {
@@ -200,7 +200,7 @@ export function pollResultPayload(poll, { counts, total }) {
     ? `🤝 **Gleichstand** zwischen ${winners.map(w => `**${w.option}**`).join(" und ")} – je ${votes(max)}.`
     : `🏆 **${winners[0].option}** gewinnt mit **${votes(max)}** (${Math.round(max / total * 100)} %).`;
   const podium = total ? ranked.map((r, k) => `${MEDALS[k] ?? `**${k + 1}.**`} ${r.option} · ${bar(r.n / total, 10)} ${Math.round(r.n / total * 100)} % · ${votes(r.n)}`).join("\n") : "";
-  const embed = new EmbedBuilder().setColor(DONE_COLOR).setAuthor({ name: "ONYX  •  ERGEBNIS" }).setTitle(`🏁 ${poll.question}`.slice(0, 256))
+  const embed = new EmbedBuilder().setColor(DONE_COLOR).setAuthor({ name: "KOVAC  •  ERGEBNIS" }).setTitle(`🏁 ${poll.question}`.slice(0, 256))
     .setDescription(`${headline}${podium ? `\n\n${podium}` : ""}`.slice(0, 4096))
     .setFooter({ text: `${votes(total)} insgesamt` }).setTimestamp(new Date(poll.closed_at ?? poll.ends_at));
   return { embeds: [embed], allowedMentions: { parse: [] } };

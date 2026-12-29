@@ -21,7 +21,7 @@ import { createAccountClosureService } from "./src/services/account-closures.js"
 import { createActivityService } from "./src/services/activity.js";
 import { sendWelcome } from "./src/welcome.js";
 import { trackRankChange } from "./src/rank-tracking.js";
-import { syncOnyxEmojis } from "./src/emojis.js";
+import { syncKovacEmojis } from "./src/emojis.js";
 import { guardBotOnlyRoles } from "./src/role-guard.js";
 import { guardRankChanges } from "./src/rank-guard.js";
 import { dropFriendRoleForFamily } from "./src/friend-access.js";
@@ -52,7 +52,7 @@ const dashboard=createDashboard({db,client,config,settings,series});
 // Merkt sich, welche Emoji-Bilder schon hochgeladen sind (neues Design → alte Bot-Emojis werden ersetzt).
 const emojiStore=config.DISCORD_GUILD_ID?{get:()=>getSetting(db,config.DISCORD_GUILD_ID,"EMOJI_HASHES"),set:value=>setSetting(db,config.DISCORD_GUILD_ID,"EMOJI_HASHES",value)}:null;
 client.once(Events.ClientReady,ready=>{
-  console.log(`Onyx Bot bereit als ${ready.user.tag} (Version ${currentVersion()}).`);
+  console.log(`Kovac Bot bereit als ${ready.user.tag} (Version ${currentVersion()}).`);
   startScheduler({db,client,config,series});
   void adoptNamedDefaults();
   // Alle Mitglieder in den Cache laden, damit Rollenwechsel (z. B. neue Familienrolle) zuverlässig erkannt werden.
@@ -62,8 +62,8 @@ client.once(Events.ClientReady,ready=>{
 // auf dem konfigurierten Server wirklich existiert und den richtigen Typ hat; jede Übernahme wird protokolliert.
 const ADOPT_NAMES={CHANNEL_RANK_REQUEST:/^rang-?vergabe$/i,CHANNEL_RANK_ROSTER:/^(rang-?(übersicht|uebersicht)|r(ä|ae)nge)$/i,CHANNEL_WELCOME:/^\W*willkommen$/i,CHANNEL_ABSENCES:/^\W*abmeldungen$/i,CHANNEL_BOT_SUGGESTIONS:/^\W*bot-?vorschl(ä|ae)ge$/i,CHANNEL_WEBSITE_PANEL:/^\W*dashboard$/i,CHANNEL_INVITE_TOURNAMENT:/^\W*invite-?turnier$/i};
 async function adoptNamedDefaults(){
-  // Eigene Onyx-Emojis hochladen bzw. laden, bevor Panels und Karten gebaut werden.
-  await syncOnyxEmojis(client,emojiStore).then(n=>{if(n)console.log(`${n} Onyx-Emojis hochgeladen.`);}).catch(error=>console.warn("Onyx-Emojis:",error.message));
+  // Eigene Kovac-Emojis hochladen bzw. laden, bevor Panels und Karten gebaut werden.
+  await syncKovacEmojis(client,emojiStore).then(n=>{if(n)console.log(`${n} Kovac-Emojis hochgeladen.`);}).catch(error=>console.warn("Kovac-Emojis:",error.message));
   if(!settings)return;
   const guild=await client.guilds.fetch(config.DISCORD_GUILD_ID).catch(()=>null);
   if(!guild)return;

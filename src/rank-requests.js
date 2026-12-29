@@ -34,7 +34,7 @@ function rankChoices(roles) {
 }
 
 export function rankRequestPanel() {
-  const embed = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "ONYX  •  RANG-VERGABE" }).setTitle("🏅 Rang anfragen")
+  const embed = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "KOVAC  •  RANG-VERGABE" }).setTitle("🏅 Rang anfragen")
     .setDescription("Du bist neu in der Familie oder brauchst deinen Rang?\nDrück auf den Knopf – die Leitung vergibt ihn dann direkt.");
   return { embeds: [embed], components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("rankreq:open").setLabel("Rang anfragen").setEmoji("🏅").setStyle(ButtonStyle.Primary))] };
 }
@@ -46,7 +46,7 @@ export async function requestCard({ guild, userId, config = {} }) {
   if (friend) options.push({ label: "Freund (kein Familien-Rang)", value: friend.id, emoji: "🤝" });
   const from = leadFrom(config);
   const embed = new EmbedBuilder().setColor(BRAND_COLOR).setTitle("🏅 Rang-Anfrage").setDescription(`<@${userId}> möchte einen Rang.`)
-    .setFooter({ text: from < 99 ? `ONYX  •  LEITUNG AB RANG ${from}` : "ONYX  •  LEITUNG" }).setTimestamp();
+    .setFooter({ text: from < 99 ? `KOVAC  •  LEITUNG AB RANG ${from}` : "KOVAC  •  LEITUNG" }).setTimestamp();
   const rows = [];
   if (options.length) rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`rankreq:pick:${userId}`).setPlaceholder("Rang oder Freund auswählen …").addOptions(options.slice(0, 25))));
   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`rankreq:deny:${userId}`).setLabel("Ablehnen").setStyle(ButtonStyle.Secondary)));

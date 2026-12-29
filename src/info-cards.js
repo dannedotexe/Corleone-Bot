@@ -8,7 +8,7 @@ import { audit } from "./database.js";
  */
 export class InfoCardError extends Error {}
 const COLOR = /^#?[0-9a-f]{6}$/i;
-const DEFAULT_COLOR = "#f2f2f2";
+const DEFAULT_COLOR = "#5b6cff";
 
 export function validateInfoCard(input) {
   const str = (value, max, label) => {

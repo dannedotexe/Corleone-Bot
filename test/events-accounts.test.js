@@ -14,7 +14,7 @@ const event = (extra = {}) => ({ id: "e1", guild_id: G, name: "Bizwar", descript
 test("Event-Karte zeigt nur ausgefüllte Angaben und keinen Bot als Veranstalter", () => {
   const card = eventCardPayload({ style: "embed", event: event(), botId: "bot" }).embeds[0].toJSON();
   assert.deepEqual(card.fields.map(f => f.name), ["🕒 Beginn", "🙋 Teilnehmende (0)"]);
-  assert.equal(card.author.name, "ONYX  •  EVENTS");
+  assert.equal(card.author.name, "KOVAC  •  EVENTS");
   const full = eventCardPayload({ style: "embed", event: event({ series_id: null, host_id: "30000000000000001", location: "HQ", equipment: "Weste" }), participants: [{ user_id: "30000000000000002" }], botId: "bot" }).embeds[0].toJSON();
   assert.deepEqual(full.fields.map(f => f.name), ["🕒 Beginn", "📍 Treffpunkt", "👤 Veranstalter", "🧰 Ausrüstung", "🙋 Teilnehmende (1)"]);
   const ended = eventCardPayload({ style: "embed", event: event(), state: "ended" });
@@ -26,7 +26,7 @@ test("Event-Karte wie bei Zenin (Standard): Status-Kasten, feste Plätze 01–N,
   const card = eventCardPayload({ event: event({ max_participants: 4, series_id: null, host_id: "30000000000000001", location: "HQ" }), participants: [{ user_id: "30000000000000002" }], botId: "bot" });
   assert.equal(card.flags, MessageFlags.IsComponentsV2);
   const json = JSON.stringify(card.components.map(c => c.toJSON()));
-  assert.match(json, /ONYX  •  EVENTS/); assert.match(json, /Anmeldung offen/); assert.match(json, /1 \/ 4/);
+  assert.match(json, /KOVAC  •  EVENTS/); assert.match(json, /Anmeldung offen/); assert.match(json, /1 \/ 4/);
   assert.match(json, /📍 HQ/); assert.match(json, /👤 <@30000000000000001>/);
   assert.match(json, /`01` <@30000000000000002>/); assert.match(json, /`04` —/);
   for (const id of ["event:join:e1", "event:leave:e1", "evm:open:e1", "att:open:e1"]) assert.match(json, new RegExp(`"custom_id":"${id}"`));

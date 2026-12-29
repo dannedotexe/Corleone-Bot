@@ -30,7 +30,7 @@ const schema = z.object({
   DISCORD_GUILD_ID: snowflake,
   DATABASE_PATH: z.string().default("./data/corleone.sqlite"),
   TIMEZONE: z.string().default("Europe/Vienna"),
-  CURRENCY_NAME: z.string().default("Onyx-Familienguthaben"),
+  CURRENCY_NAME: z.string().default("Kovac-Familienguthaben"),
   PAYOUT_MINIMUM_CENTS: z.coerce.number().int().nonnegative().optional(),
   ROLE_LEADERS: idList.optional(), ROLE_STAFF: idList.optional(), ROLE_EVENT_TEAM: idList.optional(), ROLE_PRIO_QUEUE: idList.optional(),
   ROLE_FINANCE: idList.optional(), ROLE_REVIEWERS: idList.optional(), ROLE_MEMBERS: idList.optional(), ROLE_FULL_ACCESS: idList.optional(),

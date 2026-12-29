@@ -1,4 +1,4 @@
-/* Onyx – Service Worker: schneller Start (App-Gerüst im Speicher) und Push-Benachrichtigungen.
+/* Kovac – Service Worker: schneller Start (App-Gerüst im Speicher) und Push-Benachrichtigungen.
    __VERSION__ ersetzt der Server; mit jedem Update entsteht ein neuer Speicher, der alte wird gelöscht. */
 const CACHE = "corleone-__VERSION__";
 const SHELL = ["/", "/assets/app.js", "/assets/theme.js", "/assets/style.css", "/assets/corleone.css", "/assets/ui.js",
@@ -30,7 +30,7 @@ self.addEventListener("fetch", event => {
 self.addEventListener("push", event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() }; }
-  event.waitUntil(self.registration.showNotification(data.title || "Onyx", {
+  event.waitUntil(self.registration.showNotification(data.title || "Kovac", {
     body: data.body || "", tag: data.tag || undefined, data: { url: data.url || "/" },
     icon: "/assets/icons/icon-192.png", badge: "/assets/icons/icon-192.png",
   }));

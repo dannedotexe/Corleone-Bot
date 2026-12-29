@@ -22,7 +22,7 @@ function fakeChannel(id, name, messages) {
 test("Info-Karte: Prüfung", () => {
   assert.throws(() => validateInfoCard({}), /Titel oder Text/);
   assert.throws(() => validateInfoCard({ description: "@everyone hallo" }), /everyone/);
-  assert.equal(validateInfoCard({ title: "a", color: "zzz" }).color, "#f2f2f2");
+  assert.equal(validateInfoCard({ title: "a", color: "zzz" }).color, "#5b6cff");
 });
 
 test("Info-Karte: optionales Bild (nur https)", async () => {

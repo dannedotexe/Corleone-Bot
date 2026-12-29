@@ -11,7 +11,7 @@ import { audit, getSetting, setSetting } from "./database.js";
 export const SUGGESTION_PANEL_KEY = "PANEL_BOT_SUGGESTIONS";
 export const KINDS = { general: { emoji: "💡", label: "Vorschlag" }, idea: { emoji: "💡", label: "Neue Idee" }, improve: { emoji: "🔧", label: "Verbesserung" }, change: { emoji: "✏️", label: "Änderung" } };
 export const STATUS = {
-  open: { label: "🕓 Offen", color: 0xf2f2f2 },
+  open: { label: "🕓 Offen", color: 0x5b6cff },
   accepted: { label: "✅ Angenommen – kommt", color: 0x0a84ff },
   done: { label: "🛠️ Umgesetzt", color: 0x30d158 },
   rejected: { label: "❌ Abgelehnt", color: 0xff453a },
@@ -20,7 +20,7 @@ const DAILY_LIMIT = 5;
 const unix = iso => Math.floor(new Date(iso).getTime() / 1000);
 
 export function buildSuggestionPanelPayload() {
-  const embed = new EmbedBuilder().setColor(0xf2f2f2).setAuthor({ name: "ONYX  •  BOT-VORSCHLÄGE" }).setTitle("💡 Wie können wir den Bot besser machen?")
+  const embed = new EmbedBuilder().setColor(0x5b6cff).setAuthor({ name: "KOVAC  •  BOT-VORSCHLÄGE" }).setTitle("💡 Wie können wir den Bot besser machen?")
     .setDescription("✍️ Schreib deinen Vorschlag einfach als Nachricht in diesen Channel");
   return { embeds: [embed], components: [] };
 }
@@ -50,7 +50,7 @@ export function suggestionCard(db, row) {
       quote(body).slice(0, 3000),
       ...(row.decided_by ? ["", `**${row.status === "rejected" ? "Begründung" : "Antwort vom Team"}** · <@${row.decided_by}> <t:${unix(row.decided_at)}:R>`, row.note ? quote(row.note).slice(0, 600) : "> —"] : []),
     ].join("\n"))
-    .setFooter({ text: "ONYX  •  Bot-Vorschläge" }).setTimestamp(new Date(row.created_at));
+    .setFooter({ text: "KOVAC  •  Bot-Vorschläge" }).setTimestamp(new Date(row.created_at));
   if (row.avatar_url) embed.setThumbnail(row.avatar_url);
   if (row.image_name) embed.setImage(`attachment://${row.image_name}`);
   const votes = new ActionRowBuilder().addComponents(
@@ -180,7 +180,7 @@ export async function setSuggestionStatus({ db, client, row, status, note, actor
   db.prepare("UPDATE suggestions SET status=?,note=?,decided_by=?,decided_at=? WHERE id=?").run(status, text, actorId, new Date().toISOString(), row.id);
   audit(db, row.guild_id, actorId, "suggestion.status", row.id, { name: row.title, value: status });
   await refreshCard({ db, client, row: byId(db, row.id) });
-  await client.users.fetch(row.user_id).then(user => user.send({ embeds: [new EmbedBuilder().setColor(STATUS[status].color).setAuthor({ name: "ONYX  •  BOT-VORSCHLÄGE" })
+  await client.users.fetch(row.user_id).then(user => user.send({ embeds: [new EmbedBuilder().setColor(STATUS[status].color).setAuthor({ name: "KOVAC  •  BOT-VORSCHLÄGE" })
     .setTitle(`${STATUS[status].label}: ${row.title}`.slice(0, 256)).setDescription(`${text ? `${text}\n\n` : ""}Danke für deinen Vorschlag!`).setTimestamp()] })).catch(() => {});
   return byId(db, row.id);
 }

@@ -11,7 +11,7 @@ export function openDatabase(filename) {
   return db;
 }
 
-// Vollständiges Onyx-Basisschema (frische Installation). Buchungs-, Sanktions- und Audit-Tabellen sind per
+// Vollständiges Kovac-Basisschema (frische Installation). Buchungs-, Sanktions- und Audit-Tabellen sind per
 // Trigger unveränderlich (nur anhängen).
 const BASE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS guild_settings (guild_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(guild_id,key));
@@ -140,16 +140,30 @@ export const MIGRATIONS = [
   {
     version: 3,
     name: "onyx-umbenennung",
-    // Familie heißt jetzt Onyx: gespeicherte Panel-Texte und Guthaben-Name umbenennen; alte Corleone-Rangnamen
+    // Familie heißt jetzt Kovac: gespeicherte Panel-Texte und Guthaben-Name umbenennen; alte Corleone-Rangnamen
     // (El Patron … Censore) verwerfen, damit die neuen Standard-Rangnamen gelten. Andere Einstellungen bleiben.
     up: db => {
       const rows = db.prepare("SELECT guild_id, key, value FROM guild_settings WHERE key LIKE 'TEXTS\\_%' ESCAPE '\\' OR key = 'CURRENCY_NAME'").all();
       const update = db.prepare("UPDATE guild_settings SET value = ?, updated_at = ? WHERE guild_id = ? AND key = ?");
       for (const row of rows) {
-        const value = String(row.value ?? "").replace(/CORLEONE/g, "ONYX").replace(/Corleone/g, "Onyx");
+        const value = String(row.value ?? "").replace(/CORLEONE/g, "KOVAC").replace(/Corleone/g, "Kovac");
         if (value !== row.value) update.run(value, new Date().toISOString(), row.guild_id, row.key);
       }
       db.prepare("DELETE FROM guild_settings WHERE key = 'RANK_NAMES' AND (value LIKE '%Patron%' OR value LIKE '%Censore%')").run();
+    },
+  },
+  {
+    version: 4,
+    name: "kovac-umbenennung",
+    // Familie heißt jetzt Kovac: gespeicherte Panel-Texte und Guthaben-Name umbenennen, altes Weiß (#f2f2f2) in
+    // Panel-Texten auf das Kovac-Blau (#5b6cff) setzen. Andere Einstellungen bleiben.
+    up: db => {
+      const rows = db.prepare("SELECT guild_id, key, value FROM guild_settings WHERE key LIKE 'TEXTS\\_%' ESCAPE '\\' OR key = 'CURRENCY_NAME'").all();
+      const update = db.prepare("UPDATE guild_settings SET value = ?, updated_at = ? WHERE guild_id = ? AND key = ?");
+      for (const row of rows) {
+        const value = String(row.value ?? "").replace(/ONYX|CORLEONE/g, "KOVAC").replace(/Onyx|Corleone/g, "Kovac").replace(/#f2f2f2/gi, "#5b6cff");
+        if (value !== row.value) update.run(value, new Date().toISOString(), row.guild_id, row.key);
+      }
     },
   },
 ];

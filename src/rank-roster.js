@@ -26,7 +26,7 @@ export function rosterRanks(guild, configured = []) {
 }
 
 export function buildRankRoster(guild, ranks, min = 0) {
-  const embed = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "ONYX  •  RÄNGE" }).setTitle("🏆 Ränge").setTimestamp();
+  const embed = new EmbedBuilder().setColor(BRAND_COLOR).setAuthor({ name: "KOVAC  •  RÄNGE" }).setTitle("🏆 Ränge").setTimestamp();
   const rows = ranks.map(rank => ({ rank, role: guild.roles.cache.get(rank.roleId) })).filter(x => x.role)
     .map(x => ({ ...x, n: numberOf(x.rank.label, x.role) }))
     .filter(x => !min || x.n >= min)
