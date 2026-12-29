@@ -32,3 +32,16 @@ test("Info-Karte: optionales Bild (nur https)", async () => {
   assert.throws(() => validateInfoCard({ title: "a", imageUrl: "http://example.org/x.png" }), /https/);
   assert.equal(infoCardPayload(validateInfoCard({ title: "a" })).embeds[0].data.image, undefined);
 });
+
+test("Info-Karten in altem Weiß werden auf das Kovac-Blau umgefärbt, andere Farben bleiben", async () => {
+  const { createInfoCardService, recolorInfoCards } = await import("../src/info-cards.js");
+  const { testDb } = await import("./helpers.js");
+  const db = testDb(), svc = createInfoCardService(db), edits = [];
+  const a = svc.insert({ guildId: "g", channelId: "c", messageId: "m1", card: { title: "Auszahlung", color: "#f2f2f2" }, actorId: "u" });
+  svc.insert({ guildId: "g", channelId: "c", messageId: "m2", card: { title: "Rot", color: "#ff0000" }, actorId: "u" });
+  const client = { channels: { fetch: async () => ({ send: async () => ({ id: "x" }), messages: { fetch: async id => ({ edit: async p => edits.push([id, p.embeds[0].toJSON().color]) }) } }) } };
+  assert.equal(await recolorInfoCards({ db, client, guildId: "g", actorId: "bot" }), 1);
+  assert.deepEqual(edits, [["m1", 0x5b6cff]]);
+  assert.equal(svc.get("g", a.id).card.color, "#5b6cff");
+  assert.equal(await recolorInfoCards({ db, client, guildId: "g", actorId: "bot" }), 0, "nur einmal");
+});

@@ -60,6 +60,17 @@ export function createInfoCardService(db) {
   return { get, list, insert, update, remove };
 }
 
+/** Alte Familienfarben (Weiß von Corleone/Onyx) auf die aktuelle Farbe umstellen: Karten werden in Discord bearbeitet. */
+const OLD_COLORS = new Set(["#f2f2f2", "#ffffff"]);
+export async function recolorInfoCards({ db, client, guildId, actorId }) {
+  let changed = 0;
+  for (const row of createInfoCardService(db).list(guildId)) {
+    if (!OLD_COLORS.has(String(row.card.color ?? "").toLowerCase())) continue;
+    await updateInfoCard({ db, client, guildId, id: row.id, card: { ...row.card, color: DEFAULT_COLOR }, actorId }).then(() => changed++).catch(() => {});
+  }
+  return changed;
+}
+
 /** Postet eine neue Info-Karte im Channel. */
 export async function postInfoCard({ db, client, guildId, channelId, card, actorId }) {
   const channel = await client.channels.fetch(channelId).catch(() => null);

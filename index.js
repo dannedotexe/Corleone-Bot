@@ -26,6 +26,7 @@ import { guardBotOnlyRoles } from "./src/role-guard.js";
 import { guardRankChanges } from "./src/rank-guard.js";
 import { dropFriendRoleForFamily } from "./src/friend-access.js";
 import { installBrand } from "./src/brand.js";
+import { recolorInfoCards } from "./src/info-cards.js";
 import { handleClothingUpload } from "./src/clothing-card.js";
 import { guardNickname } from "./src/nickname-lock.js";
 // Fam-Name/Fam-Farbe aus der .env (FAMILY_NAME, BRAND_COLOR) in alle ausgehenden Nachrichten einsetzen.
@@ -107,6 +108,8 @@ async function adoptNamedDefaults(){
     await new Promise(r=>setTimeout(r,500));
   }
   await updateAbsenceList({db,client,config,force:true}).catch(()=>{});
+  // Info-Karten in alter Familienfarbe (Weiß) auf das Kovac-Blau umfärben.
+  await recolorInfoCards({db,client,guildId:guild.id,actorId:client.user?.id??"system"}).then(n=>{if(n)console.log(`${n} Info-Karte(n) umgefärbt.`);}).catch(()=>{});
   // Geänderte Vorlage (Standardtext oder „Vorlage …“-Post) in die bestehenden Bot-Posts übernehmen.
   for(const kind of activeLogbookKinds(config)){const r=await applyLogbookTemplate({db,client,config,guildId:guild.id,kind,force:false}).catch(()=>({updated:0}));if(r.updated||r.failed)console.log(`${LOGBOOK_FORUMS[kind].label}: Text in ${r.updated} Posts aktualisiert${r.failed?`, ${r.failed} fehlgeschlagen`:""} (Quelle: ${r.source}).`);}
 }
